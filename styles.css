@@ -1,0 +1,24 @@
+:root{--bg:#f3f7f8;--card:#fff;--ink:#142d3a;--main:#0b6e75;--src:#7b3fb3;--tgt:#e8930c}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:12px 20px;background:var(--ink)}
+header a{color:#fff;text-decoration:none}.brand{font-weight:800;margin-right:auto}nav{display:flex;flex-wrap:wrap;gap:14px}
+main{max-width:1000px;margin:auto;padding:20px}h1{line-height:1.2}
+button,.btn{font:inherit;padding:8px 14px;border:2px solid var(--main);border-radius:8px;background:var(--card);color:var(--main);cursor:pointer;text-decoration:none;display:inline-block}
+button[aria-pressed=true],a.btn{background:var(--main);color:#fff}.off{opacity:.5;cursor:default}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+#sim{display:grid;grid-template-columns:1fr 1.2fr;gap:16px}
+.panel,.card,details{background:var(--card);border:1px solid #cfdde0;border-radius:12px;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
+svg{width:100%;max-height:560px}.skin{fill:#dde8ea}
+.organ{fill:#9fb3b9;cursor:pointer;transform-box:fill-box;transform-origin:center}
+.organ.src{fill:var(--src)}.organ.tgt{fill:var(--tgt)}.organ.src,.organ.tgt{transform:scale(var(--k));stroke:var(--ink);stroke-width:2}
+.organ:focus-visible{outline:3px solid var(--main)}
+[data-state=high] .src,[data-state=high] .tgt{animation:pulse 1s infinite}
+[data-state=low] .src,[data-state=low] .tgt{opacity:.45;stroke-dasharray:4}
+@keyframes pulse{50%{opacity:.55}}@media(prefers-reduced-motion:reduce){.organ{animation:none!important}}
+input[type=range]{width:100%;accent-color:var(--main)}.ends{display:flex;justify-content:space-between}
+#badge{font-weight:700;padding:8px;border-radius:8px;background:#d9f2e3}
+[data-state=low] #badge{background:#dbe8fb}[data-state=high] #badge{background:#fde3cf}
+.key{display:inline-block;width:12px;height:12px;background:var(--src);margin:0 4px 0 10px}.key.t{background:var(--tgt)}
+.hint{font-size:13px}label{display:block;margin:8px 0}label input:not([type=range]){display:block;width:100%;padding:8px}
+@media(max-width:700px){#sim{grid-template-columns:1fr}}
