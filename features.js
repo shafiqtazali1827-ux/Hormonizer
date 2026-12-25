@@ -128,7 +128,9 @@ const aiHistory = [];
 
 async function askLiveAI(question) {
   const savedKey = store.get("gemini_api_key", "").trim();
-  const proxyUrl = (typeof AI_CONFIG !== "undefined" && AI_CONFIG.proxyUrl) ? AI_CONFIG.proxyUrl.trim() : "";
+  const savedProxy = store.get("ai_proxy_url", "").trim();
+  const configProxy = (typeof AI_CONFIG !== "undefined" && AI_CONFIG.proxyUrl) ? AI_CONFIG.proxyUrl.trim() : "";
+  const proxyUrl = savedProxy || configProxy;
   const model = (typeof AI_CONFIG !== "undefined" && AI_CONFIG.geminiModel) ? AI_CONFIG.geminiModel : "gemini-2.5-flash";
   const sys = (typeof AI_CONFIG !== "undefined" && AI_CONFIG.systemPrompt)
     ? AI_CONFIG.systemPrompt
@@ -159,7 +161,7 @@ async function askLiveAI(question) {
   }
 
   if (!savedKey) {
-    return answerQuestion(question);
+    throw new Error("No AI proxy URL or Gemini API key configured yet.");
   }
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(savedKey)}`;
@@ -183,7 +185,8 @@ async function askLiveAI(question) {
 }
 
 function renderChat() {
-  const hasProxy = Boolean(typeof AI_CONFIG !== "undefined" && AI_CONFIG.proxyUrl);
+  const savedProxy = store.get("ai_proxy_url", "").trim();
+  const hasProxy = Boolean(savedProxy || (typeof AI_CONFIG !== "undefined" && AI_CONFIG.proxyUrl));
   const savedKey = store.get("gemini_api_key", "");
 
   $("aiTitle").textContent = t("AI Assistant", "Pembantu AI");
@@ -191,7 +194,7 @@ function renderChat() {
     ? `<span class="status-dot">● ${t("Connected via proxy", "Bersambung melalui proksi")}</span>`
     : savedKey
       ? `<span class="status-dot">● ${t("Gemini API connected (browser key)", "Gemini API bersambung (kunci pelayar)")}</span>`
-      : t("Offline KSSM mode — add a Gemini API key below for live AI.", "Mod KSSM luar talian — tambah kunci Gemini API di bawah untuk AI langsung.");
+      : t("Live AI not configured yet — add a Worker proxy URL or Gemini API key below.", "AI langsung belum dikonfigurasi — tambah URL proksi Worker atau kunci Gemini API di bawah.");
 
   const prompts = [
     t("What does insulin do?", "Apakah fungsi insulin?"),
@@ -202,14 +205,18 @@ function renderChat() {
 
   if (!$("aiSettings")) {
     $("aiPrompts").insertAdjacentHTML("afterend", `
-      <details class="ai-settings" id="aiSettings">
+      <details class="ai-settings" id="aiSettings" open>
         <summary style="cursor:pointer;font-weight:700;font-size:0.85rem">${t("Live AI settings", "Tetapan AI langsung")}</summary>
         <div class="ai-settings-row">
-          <input id="geminiKeyInput" type="password" placeholder="AIza... (Gemini API key)" autocomplete="off">
-          <button type="button" class="btn" id="saveKeyBtn">${t("Save", "Simpan")}</button>
-          <button type="button" class="btn btn-ghost" id="clearKeyBtn">${t("Clear", "Padam")}</button>
+          <input id="proxyUrlInput" type="url" placeholder="https://your-worker.workers.dev" autocomplete="off">
+          <button type="button" class="btn" id="saveProxyBtn">${t("Save URL", "Simpan URL")}</button>
         </div>
-        <p class="muted small" style="margin:0">${t("Stored locally in this browser. For public GitHub Pages, use AI_CONFIG.proxyUrl.", "Disimpan di pelayar ini. Untuk GitHub Pages awam, guna AI_CONFIG.proxyUrl.")}</p>
+        <div class="ai-settings-row">
+          <input id="geminiKeyInput" type="password" placeholder="AIza... (Gemini API key)" autocomplete="off">
+          <button type="button" class="btn" id="saveKeyBtn">${t("Save Key", "Simpan Kunci")}</button>
+          <button type="button" class="btn btn-ghost" id="clearAiBtn">${t("Clear", "Padam")}</button>
+        </div>
+        <p class="muted small" style="margin:0">${t("Use a Worker proxy URL for zero-key live AI, or paste a Gemini API key for direct browser calls.", "Guna URL proksi Worker untuk AI langsung tanpa kunci, atau tampal kunci Gemini API.")}</p>
       </details>
     `);
   }
@@ -222,9 +229,18 @@ function renderChat() {
       renderChat();
     };
   }
-  if ($("clearKeyBtn")) {
-    $("clearKeyBtn").onclick = () => {
+  const proxyInput = $("proxyUrlInput");
+  if (proxyInput) proxyInput.value = savedProxy;
+  if ($("saveProxyBtn")) {
+    $("saveProxyBtn").onclick = () => {
+      store.set("ai_proxy_url", proxyInput.value.trim());
+      renderChat();
+    };
+  }
+  if ($("clearAiBtn")) {
+    $("clearAiBtn").onclick = () => {
       store.set("gemini_api_key", "");
+      store.set("ai_proxy_url", "");
       renderChat();
     };
   }

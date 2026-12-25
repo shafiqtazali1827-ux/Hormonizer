@@ -91,3 +91,89 @@ const BM_FEEDBACK = {
   fsh: ["Aras estrogen dan progesteron memberi maklum balas kepada pituitari.", "Merangsang perkembangan folikel dan menyokong spermatogenesis."],
   lh: ["Puncak estrogen mencetuskan lonjakan. Progesteron kemudiannya merencat LH.", "Juga merangsang pembentukan korpus luteum."]
 };
+
+const OUTSIDE_EFFECTS = {
+  insulin: {
+    normal: "Steady energy, calm focus, normal thirst and urination.",
+    low: "Frequent thirst, frequent urination, fatigue, slow wound healing.",
+    high: "Shakiness, cold sweat, dizziness, pale skin, confusion."
+  },
+  glucagon: {
+    normal: "Stable energy between meals without sudden hunger crashes.",
+    low: "Morning weakness, shakiness, lightheadedness when fasting.",
+    high: "Elevated blood sugar spikes, dry mouth, restlessness."
+  },
+  adh: {
+    normal: "Balanced skin hydration and normal toilet frequency.",
+    low: "Constant thirst, dry lips, pale watery urine very often.",
+    high: "Puffy face/ankles, water retention, dark concentrated urine."
+  },
+  thyroxine: {
+    normal: "Warm hands, steady alertness, healthy hair and weight.",
+    low: "Puffy face, dry skin, cold intolerance, sluggish posture, weight gain.",
+    high: "Sweaty palms, trembling hands, racing pulse, rapid weight loss."
+  },
+  adrenaline: {
+    normal: "Relaxed shoulders, steady breathing, calm eyes.",
+    low: "Muted startle reflex, slow reaction to sudden danger.",
+    high: "Widened pupils, flared nostrils, clenched posture, sweating & shaking."
+  },
+  estrogen: {
+    normal: "Healthy skin elasticity and predictable cycle symptoms.",
+    low: "Hot flashes, night sweats, vaginal dryness, mood dips.",
+    high: "Breast tenderness, bloating, heavier menstrual flow."
+  },
+  fsh: {
+    normal: "Normal reproductive development and energy baseline.",
+    low: "Delayed puberty signs or reduced fertility indicators.",
+    high: "Cycle irregularity or flush episodes during hormonal shifts."
+  },
+  lh: {
+    normal: "Normal mid-cycle readiness and balanced vitality.",
+    low: "Absent ovulation signs; lower stamina/virility markers.",
+    high: "Mid-cycle cramping/spotting; persistent highs may signal imbalance."
+  }
+};
+
+const BM_OUTSIDE = {
+  insulin: {
+    normal: "Tenaga stabil, fokus tenang, dahaga dan kencing normal.",
+    low: "Kerap dahaga, kerap kencing, lesu, luka lambat sembuh.",
+    high: "Menggeletar, berpeluh sejuk, pening, kulit pucat, keliru."
+  },
+  glucagon: {
+    normal: "Tenaga stabil antara waktu makan tanpa lapar mendadak.",
+    low: "Lemah pada waktu pagi, menggeletar, pening bila berpuasa.",
+    high: "Lonjakan gula darah, mulut kering, gelisah."
+  },
+  adh: {
+    normal: "Penghidratan kulit seimbang dan kekerapan ke tandas normal.",
+    low: "Sentiasa dahaga, bibir kering, air kencing cair sangat kerap.",
+    high: "Muka/buku lali sembap, penahanan air, air kencing pekat."
+  },
+  thyroxine: {
+    normal: "Tapak tangan hangat, peka, rambut dan berat sihat.",
+    low: "Muka sembap, kulit kering, mudah sejuk, berat naik.",
+    high: "Tapak tangan berpeluh, tangan menggigil, nadi laju, berat turun."
+  },
+  adrenaline: {
+    normal: "Bahu relaks, pernafasan tenang, mata normal.",
+    low: "Refleks terkejut lemah, tindak balas kecemasan perlahan.",
+    high: "Anak mata membesar, postur tegang, berpeluh & menggigil."
+  },
+  estrogen: {
+    normal: "Keanjalan kulit baik dan kitaran stabil.",
+    low: "Rasa panas tiba-tiba (hot flashes), berpeluh malam, kulit kering.",
+    high: "Payudara sensitif, kembung, haid lebih banyak."
+  },
+  fsh: {
+    normal: "Perkembangan reproduktif dan tenaga normal.",
+    low: "Tanda akil baligh lewat atau kesuburan menurun.",
+    high: "Kitaran tidak teratur atau rasa panas seketika."
+  },
+  lh: {
+    normal: "Kesiapsiagaan pertengahan kitaran normal.",
+    low: "Tiada tanda ovulasi; stamina menurun.",
+    high: "Sakit ringan pertengahan kitaran; aras tinggi berterusan perlu disemak."
+  }
+};

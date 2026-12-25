@@ -8,244 +8,101 @@ const organName = (id) => t(...ORGANS[id]);
 const hormoneName = (h) => t(h.name, h.bm);
 
 const SHAPES = [
-  ["muscles", '<path d="M66 150L38 270h20l28-100zM234 150l28 120h-20l-28-100zM112 390l-6 110h26l10-110zM188 390l6 110h-26l-10-110z"/>'],
-  ["hypothalamus", '<circle cx="142" cy="48" r="9"/>'],
-  ["pituitary", '<circle cx="160" cy="62" r="7"/>'],
-  ["thyroid", '<path d="M134 100q16 14 32 0 8 20-8 20l-8-6-8 6q-16 0-8-20z"/>'],
-  ["heart", '<path d="M162 180c-36-22-20-52 0-32 20-20 36 10 0 32z"/>'],
-  ["liver", '<path d="M98 200q45-18 70 4-20 34-66 26z"/>'],
-  ["adrenals", '<path d="M108 238l12-14 10 14zM170 238l10-14 12 14z"/>'],
-  ["kidneys", '<ellipse cx="118" cy="256" rx="13" ry="18"/><ellipse cx="182" cy="256" rx="13" ry="18"/>'],
-  ["pancreas", '<path d="M128 234q30-12 62 2-28 18-62-2z"/>'],
+  ["muscles", '<path d="M64 152c-12 24-22 62-28 112l20 4c8-40 16-72 26-96zm172 0l-18 20c10 24 18 56 26 96l20-4c-6-50-16-88-28-112zM110 388l-8 116h28l10-116zm80 0l10 116h28l-8-116z"/>'],
+  ["hypothalamus", '<circle cx="143" cy="46" r="8.5"/>'],
+  ["pituitary", '<circle cx="159" cy="60" r="6.5"/>'],
+  ["thyroid", '<path d="M132 102c8 9 28 9 36 0 5 10 2 22-8 22l-10-6-10 6c-10 0-13-12-8-22z"/>'],
+  ["heart", '<path d="M161 184c-26-18-32-44-14-54 11-6 18 3 21 9 3-6 10-15 21-9 18 10 12 36-14 54z"/>'],
+  ["liver", '<path d="M96 202c22-16 54-14 74 4-10 24-38 34-68 24-8-4-11-16-6-28z"/>'],
+  ["adrenals", '<path d="M107 240l12-13 10 13zm63 0l10-13 12 13z"/>'],
+  ["kidneys", '<rect x="104" y="246" width="24" height="36" rx="12"/><rect x="172" y="246" width="24" height="36" rx="12"/>'],
+  ["pancreas", '<path d="M126 234c24-10 48-8 66 4-18 12-44 12-66-4z"/>'],
   ["ovaries", '<circle cx="122" cy="318" r="9"/><circle cx="178" cy="318" r="9"/>'],
-  ["uterus", '<path d="M134 312h32l-12 36h-8z"/>'],
-  ["testes", '<circle cx="140" cy="378" r="9"/><circle cx="160" cy="378" r="9"/>']
+  ["uterus", '<path d="M134 312h32l-10 34h-12z"/>'],
+  ["testes", '<ellipse cx="140" cy="380" rx="8" ry="10"/><ellipse cx="160" cy="380" rx="8" ry="10"/>']
 ];
+
+let bodyViewMode = "both"; // "both" | "inside" | "outside" | "xray"
 
 function renderBodySvg() {
   return `
     <div class="anatomy-wrap">
-      <svg class="body-svg" viewBox="0 0 300 520" role="group" aria-label="${esc(t("Human endocrine map", "Peta endokrin manusia"))}">
-        <path class="skin" d="M150 10c34 0 46 26 42 54-3 18-14 28-22 32v18l52 16q20 8 26 40l26 108-28 8-34-96-8 110 8 90-10 122h-40l-8-120h-8l-8 120h-40L88 390l8-90-8-110-34 96-28-8 26-108q6-32 26-40l52-16V96c-8-4-19-14-22-32-4-28 8-54 42-54z"/>
-        ${SHAPES.map(([id, path]) => `
-          <g class="organ" data-o="${id}" tabindex="0" role="button" aria-label="${esc(organName(id))}">${path}</g>
-        `).join("")}
-      </svg>
+      <div class="view-toolbar" role="group" aria-label="${esc(t("Body view mode", "Mod paparan badan"))}">
+        <button type="button" class="view-btn" data-vm="both" aria-pressed="${bodyViewMode === "both"}">${t("Inside + Outside", "Dalam + Luar")}</button>
+        <button type="button" class="view-btn" data-vm="inside" aria-pressed="${bodyViewMode === "inside"}">${t("Inside (Organs)", "Dalam (Organ)")}</button>
+        <button type="button" class="view-btn" data-vm="outside" aria-pressed="${bodyViewMode === "outside"}">${t("Outside (Body)", "Luar (Badan)")}</button>
+        <button type="button" class="view-btn" data-vm="xray" aria-pressed="${bodyViewMode === "xray"}">X-Ray</button>
+      </div>
+
+      <div class="body-stage">
+        <svg class="body-svg mode-${bodyViewMode}" id="bodySvg" viewBox="0 0 300 520" role="group" aria-label="${esc(t("Human endocrine map", "Peta endokrin manusia"))}">
+          <defs>
+            <linearGradient id="skinGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f1d5c2"/>
+              <stop offset="100%" stop-color="#d8b29b"/>
+            </linearGradient>
+          </defs>
+          <path class="skin skin-shell" fill="url(#skinGrad)" d="M150 10c31 0 44 23 41 51-2 16-11 26-20 32v17l52 16c18 6 26 22 31 50l21 98-21 6-28-88-8 106 8 92-11 125h-36l-8-120h-10l-8 120H106L95 390l8-92-8-106-28 88-21-6 21-98c5-28 13-44 31-50l52-16V93c-9-6-18-16-20-32-3-28 10-51 41-51z"/>
+          <g class="organ-layer">
+            ${SHAPES.map(([id, path]) => `
+              <g class="organ" data-o="${id}" tabindex="0" role="button" aria-label="${esc(organName(id))}">${path}</g>
+            `).join("")}
+          </g>
+        </svg>
+      </div>
+
+      <div class="signal-flow" id="signalFlow" aria-live="polite"></div>
+
       <div class="legend">
         <span class="legend-item"><i class="swatch src"></i>${t("Source", "Sumber")}</span>
         <span class="legend-item"><i class="swatch tgt"></i>${t("Target", "Sasaran")}</span>
       </div>
-      <p id="organName" class="muted small" style="margin-top:8px" aria-live="polite"></p>
+      <p id="organName" class="muted small" style="margin-top:6px" aria-live="polite"></p>
+
+      <div class="outside-effects">
+        <div class="effect-strip">
+          <strong>${t("Outside the body (visible signs)", "Luar badan (tanda kelihatan)")}</strong>
+          <span id="outsideText"></span>
+        </div>
+      </div>
     </div>
   `;
 }
 
-function renderCards() {
-  return `
-    <div class="grid-3">
-      ${links.map((l) => `
-        <article class="card">
-          <span class="badge">${esc(tr(l.badge))}</span>
-          <h3>${esc(tr(l.title))}</h3>
-          <p class="muted small">${esc(tr(l.description))}</p>
-          <div class="card-actions">
-            ${safeUrl(l.url || "")
-              ? `<a class="btn btn-primary" href="${esc(l.url)}" ${l.newTab ? 'target="_blank" rel="noopener"' : ""}>${t("Open", "Buka")}</a>`
-              : `<span class="muted small">${t("Coming soon", "Akan datang")}</span>`
-            }
-          </div>
-        </article>
-      `).join("")}
-    </div>
-  `;
-}
+function updateSim() {
+  const idx = level < 36 ? 1 : level > 64 ? 2 : 0;
+  const state = ["normal", "low", "high"][idx];
+  const effectEn = idx ? current[state] : current.baseline;
 
-function authPage() {
-  const up = mode === "up";
-  let previewHormone = HORMONES[0];
-  let previewLevel = 50;
+  $("simGrid").dataset.state = state;
+  const badge = $("badge");
+  badge.className = `state-pill state-${state}`;
+  badge.textContent = [t("● Normal", "● Normal"), t("▼ Low", "▼ Rendah"), t("▲ High", "▲ Tinggi")][idx];
 
-  app.innerHTML = `
-    <div class="auth-layout">
-      <section class="hero auth-showcase" style="grid-template-columns:1fr">
-        <div>
-          <span class="hero-kicker">KSSM Form 4 &amp; 5 Biology</span>
-          <h1>${t("Explore how hormones keep the body balanced", "Terokai cara hormon mengekalkan keseimbangan badan")}</h1>
-          <p class="muted">${t("Test a live hormone preview before signing in, then track every gland you explore.", "Uji pratonton hormon secara langsung sebelum log masuk, kemudian jejaki setiap kelenjar yang anda terokai.")}</p>
-        </div>
+  $("effect").textContent = t(effectEn, idx ? BM_EFFECTS[current.id][idx] : `Keadaan normal. ${BM_EFFECTS[current.id][0]}`);
+  $("val").textContent = `${level}%`;
+  $("slider").value = level;
 
-        <div class="preview-card">
-          <div class="preview-top">
-            <div>
-              <div class="meta-label">${t("Interactive preview", "Pratonton interaktif")}</div>
-              <strong id="pvName">${esc(hormoneName(previewHormone))}</strong>
-            </div>
-            <span class="badge" id="pvState" style="margin:0">● Normal</span>
-          </div>
-          <div class="auth-chips" id="pvChips">
-            ${HORMONES.slice(0, 4).map((h, i) => `
-              <button type="button" class="chip" data-pv="${h.id}" aria-pressed="${i === 0}">${esc(hormoneName(h))}</button>
-            `).join("")}
-          </div>
-          <div class="preview-meter"><i id="pvBar"></i></div>
-          <input id="pvSlider" type="range" min="0" max="100" value="50" aria-label="${esc(t("Preview hormone level", "Pratonton aras hormon"))}">
-          <p class="muted small" id="pvEffect" style="margin-top:10px"></p>
-        </div>
-      </section>
-
-      <form class="panel form-stack" id="authForm">
-        <div class="pills" style="margin:0">
-          <button type="button" class="pill" data-m="in" aria-pressed="${!up}">${t("Sign in", "Log masuk")}</button>
-          <button type="button" class="pill" data-m="up" aria-pressed="${up}">${t("Sign up", "Daftar")}</button>
-        </div>
-
-        ${up ? `
-          <label class="field">${t("Full name", "Nama penuh")}<input id="name" type="text" placeholder="e.g. Nurul Aina"></label>
-          <div class="field">
-            <span>${t("Role", "Peranan")}</span>
-            <div class="role-cards" id="roleCards">
-              <button type="button" class="role-card" data-role="Student" aria-pressed="true">
-                <strong>${roleName("Student")}</strong>
-                <span>${t("Track explored hormones", "Jejak hormon diterokai")}</span>
-              </button>
-              <button type="button" class="role-card" data-role="Teacher" aria-pressed="false">
-                <strong>${roleName("Teacher")}</strong>
-                <span>${t("Classroom & lab prep", "Persediaan kelas & makmal")}</span>
-              </button>
-            </div>
-            <input type="hidden" id="role" value="Student">
-          </div>
-        ` : ""}
-
-        <label class="field">${t("Username or email", "Nama pengguna atau e-mel")}<input id="uid" type="text" autocomplete="username"></label>
-        <label class="field">
-          ${t("Password", "Kata laluan")}
-          <input id="pw" type="password" autocomplete="${up ? "new-password" : "current-password"}">
-          <span class="strength-bar" aria-hidden="true"><i id="pwMeter"></i></span>
-        </label>
-        ${up ? `<label class="field">${t("Confirm password", "Sahkan kata laluan")}<input id="pw2" type="password" autocomplete="new-password"></label>` : ""}
-        <label class="check-row"><input type="checkbox" id="showPw"> ${t("Show password", "Tunjuk kata laluan")}</label>
-        <p id="err" class="error-text" role="alert"></p>
-        <button class="btn btn-primary" type="submit">${up ? t("Create account", "Cipta akaun") : t("Sign in", "Log masuk")}</button>
-        <p class="muted small">${t("Accounts are stored locally in this browser.", "Akaun disimpan secara setempat dalam pelayar ini.")}</p>
-      </form>
-    </div>
-  `;
-
-  const syncPreview = () => {
-    const idx = previewLevel < 36 ? 1 : previewLevel > 64 ? 2 : 0;
-    const state = ["normal", "low", "high"][idx];
-    const effectEn = idx ? previewHormone[state] : previewHormone.baseline;
-    $("pvName").textContent = hormoneName(previewHormone);
-    $("pvState").textContent = [t("● Normal", "● Normal"), t("▼ Low", "▼ Rendah"), t("▲ High", "▲ Tinggi")][idx];
-    $("pvBar").style.width = `${previewLevel}%`;
-    $("pvEffect").textContent = t(effectEn, idx ? BM_EFFECTS[previewHormone.id][idx] : `Keadaan normal. ${BM_EFFECTS[previewHormone.id][0]}`);
-    app.querySelectorAll("[data-pv]").forEach((b) => {
-      const active = b.dataset.pv === previewHormone.id;
-      b.setAttribute("aria-pressed", String(active));
-      b.style.borderColor = active ? "var(--accent)" : "";
-    });
-  };
-  syncPreview();
-
-  app.querySelectorAll("[data-pv]").forEach((b) => {
-    b.onclick = () => {
-      previewHormone = HORMONES.find((h) => h.id === b.dataset.pv) || HORMONES[0];
-      syncPreview();
-    };
-  });
-  $("pvSlider").oninput = (e) => { previewLevel = +e.target.value; syncPreview(); };
-
-  app.querySelectorAll("[data-m]").forEach((b) => { b.onclick = () => { mode = b.dataset.m; authPage(); }; });
-  if (up) {
-    app.querySelectorAll("[data-role]").forEach((rc) => {
-      rc.onclick = () => {
-        $("role").value = rc.dataset.role;
-        app.querySelectorAll("[data-role]").forEach((x) => x.setAttribute("aria-pressed", String(x === rc)));
-      };
-    });
+  const srcLabels = current.source.map(organName).join(", ");
+  const tgtLabels = current.targets.map(organName).join(", ");
+  if ($("signalFlow")) {
+    $("signalFlow").textContent = `${srcLabels} → ${tgtLabels} (${level}%)`;
   }
 
-  const updateStrength = () => {
-    const v = $("pw").value;
-    let score = 0;
-    if (v.length >= 6) score += 35;
-    if (v.length >= 10) score += 25;
-    if (/[A-Z]/.test(v) && /[0-9]/.test(v)) score += 25;
-    if (/[^A-Za-z0-9]/.test(v)) score += 15;
-    const bar = $("pwMeter");
-    bar.style.width = `${score}%`;
-    bar.style.background = score < 40 ? "var(--danger)" : score < 75 ? "var(--warn)" : "var(--ok)";
-  };
-  $("pw").oninput = updateStrength;
-  $("showPw").onchange = (e) => ["pw", "pw2"].forEach((id) => { if ($(id)) $(id).type = e.target.checked ? "text" : "password"; });
+  const outMap = lang === "bm" ? BM_OUTSIDE[current.id] : OUTSIDE_EFFECTS[current.id];
+  if ($("outsideText") && outMap) {
+    $("outsideText").textContent = outMap[state] || outMap.normal;
+  }
 
-  $("authForm").onsubmit = async (e) => {
-    e.preventDefault();
-    const u = $("uid").value.trim().toLowerCase();
-    const p = $("pw").value;
-    const all = users();
-    const fail = (en, ms) => { $("err").textContent = t(en, ms); };
-
-    if (!u || !p) return fail("Fill in all fields.", "Isi semua ruangan.");
-    const h = await hashPass(`${u}:${p}`);
-
-    if (up) {
-      const name = $("name").value.trim();
-      if (!name) return fail("Enter your name.", "Masukkan nama anda.");
-      if (all[u]) return fail("That account already exists.", "Akaun itu sudah wujud.");
-      if (p.length < 6) return fail("Use at least 6 characters.", "Gunakan sekurang-kurangnya 6 aksara.");
-      if (p !== $("pw2").value) return fail("Passwords do not match.", "Kata laluan tidak sepadan.");
-      all[u] = { name, role: $("role").value, h, school: "", seen: [] };
-      store.set("users", all);
-    } else if (!all[u] || all[u].h !== h) {
-      return fail("Wrong username or password.", "Nama pengguna atau kata laluan salah.");
-    }
-
-    user = { u };
-    store.set("user", user);
-    location.hash = "home";
-    route();
-  };
-}
-
-function homePage() {
-  const me = users()[user.u] || { seen: [] };
-  app.innerHTML = `
-    <section class="hero">
-      <div>
-        <span class="hero-kicker">${t("Endocrine & Homeostasis Lab", "Makmal Endokrin & Homeostasis")}</span>
-        <h1>${t("Explore how hormones keep the body balanced", "Terokai cara hormon mengekalkan keseimbangan badan")}</h1>
-        <p class="muted">${t("Inspect glands, drag hormone levels, and compare negative feedback loops across KSSM topics.", "Terokai kelenjar, laraskan aras hormon, dan bandingkan gelung maklum balas negatif mengikut topik KSSM.")}</p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#simulator">${t("Start simulator", "Mula simulator")}</a>
-          <a class="btn" href="#guide">${t("Quick guide", "Panduan ringkas")}</a>
-        </div>
-      </div>
-      <div class="hero-card">
-        <div class="meta-label">${t("Your progress", "Kemajuan anda")}</div>
-        <div class="stat-num">${me.seen.length} / ${HORMONES.length}</div>
-        <p class="muted small" style="margin-top:6px">${t("Hormones explored in the simulator.", "Hormon yang telah diterokai dalam simulator.")}</p>
-      </div>
-    </section>
-
-    <section class="grid-3">
-      <div class="card"><div class="stat-num">${HORMONES.length}</div><div class="stat-label">${t("Hormones", "Hormon")}</div></div>
-      <div class="card"><div class="stat-num">${Object.keys(ORGANS).length}</div><div class="stat-label">${t("Organs & tissues", "Organ & tisu")}</div></div>
-      <div class="card"><div class="stat-num">${links.length}</div><div class="stat-label">${t("Modules", "Modul")}</div></div>
-    </section>
-
-    <section class="panel">
-      <h2>${t("Featured experiment", "Eksperimen pilihan")}</h2>
-      <p class="muted">${t("Compare insulin and glucagon. How does each change blood glucose after a meal?", "Bandingkan insulin dan glukagon. Bagaimanakah setiap satu mengubah glukosa darah selepas makan?")}</p>
-      <a class="btn btn-primary" href="#simulator">${t("Open simulator", "Buka simulator")}</a>
-    </section>
-
-    <section>
-      <h2 style="margin-bottom:14px">${t("Modules & collaboration", "Modul & kolaborasi")}</h2>
-      ${renderCards()}
-    </section>
-  `;
+  app.querySelectorAll(".organ").forEach((g) => {
+    const o = g.dataset.o;
+    const isSrc = current.source.includes(o);
+    const isTgt = current.targets.includes(o);
+    g.classList.toggle("src", isSrc);
+    g.classList.toggle("tgt", isTgt);
+    const scale = 0.88 + (level / 100) * 0.34;
+    g.style.setProperty("--k", scale.toFixed(2));
+  });
 }
 
 function updateSim() {
@@ -319,6 +176,9 @@ function simulatorPage() {
     </div>
   `;
 
+  app.querySelectorAll("[data-vm]").forEach((btn) => {
+    btn.onclick = () => { bodyViewMode = btn.dataset.vm; simulatorPage(); };
+  });
   $("slider").oninput = (e) => { level = +e.target.value; updateSim(); };
   $("resetBtn").onclick = () => { level = 50; updateSim(); };
   app.querySelectorAll("[data-h]").forEach((b) => {

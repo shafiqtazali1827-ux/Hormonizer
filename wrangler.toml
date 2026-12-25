@@ -1,0 +1,6 @@
+name = "kssm-hormone-lab-ai"
+main = "worker/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+GEMINI_MODEL = "gemini-2.5-flash"
