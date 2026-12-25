@@ -477,3 +477,77 @@ details.panel .details-body { padding: 18px 20px; display: grid; gap: 12px; }
   text-align: center;
   min-height: 1.2em;
 }
+
+/* Slider-reactive Inside/Outside Body HUD */
+.body-stage {
+  position: relative;
+}
+.body-callout {
+  position: absolute;
+  z-index: 4;
+  max-width: 138px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+  transition: transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease;
+}
+.body-callout.inside-callout {
+  left: 10px;
+  top: 14%;
+  background: color-mix(in srgb, var(--surface) 88%, var(--src-soft));
+  border-color: var(--src);
+  color: var(--ink);
+}
+.body-callout.outside-callout {
+  right: 10px;
+  bottom: 14%;
+  background: color-mix(in srgb, var(--surface) 88%, var(--tgt-soft));
+  border-color: var(--tgt);
+  color: var(--ink);
+}
+.body-callout small {
+  display: block;
+  font-size: 0.64rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+  margin-bottom: 2px;
+}
+.body-stage.state-low .body-callout { border-color: var(--warn); }
+.body-stage.state-high .body-callout { border-color: var(--danger); transform: scale(1.03); }
+.body-stage.state-normal .body-callout { border-color: var(--ok); }
+.body-stage.mode-outside .inside-callout { opacity: 0.2; }
+.body-stage.mode-inside .outside-callout { opacity: 0.2; }
+
+.live-io-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+@media (max-width: 640px) {
+  .live-io-grid { grid-template-columns: 1fr; }
+}
+.io-card {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 11px 12px;
+}
+.io-card strong {
+  display: block;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+.io-card.is-low { border-left: 4px solid var(--warn); }
+.io-card.is-high { border-left: 4px solid var(--danger); }
+.io-card.is-normal { border-left: 4px solid var(--ok); }

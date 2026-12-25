@@ -25,17 +25,32 @@ const SHAPES = [
 let bodyViewMode = "both"; // "both" | "inside" | "outside" | "xray"
 
 function renderBodySvg() {
+  const hasRealistic = humanModelStyle === "realistic";
   return `
     <div class="anatomy-wrap">
+      <div class="model-select-row" role="group" aria-label="${esc(t("Choose body model", "Pilih model badan"))}">
+        <button type="button" class="model-choice-btn" data-model="realistic" aria-pressed="${hasRealistic}">${t("Real Human Model", "Model Manusia Realistik")}</button>
+        <button type="button" class="model-choice-btn" data-model="cartoon" aria-pressed="${!hasRealistic}">${t("Cartoon Anatomy", "Anatomi Kartun")}</button>
+      </div>
+
       <div class="view-toolbar" role="group" aria-label="${esc(t("Body view mode", "Mod paparan badan"))}">
         <button type="button" class="view-btn" data-vm="both" aria-pressed="${bodyViewMode === "both"}">${t("Inside + Outside", "Dalam + Luar")}</button>
-        <button type="button" class="view-btn" data-vm="inside" aria-pressed="${bodyViewMode === "inside"}">${t("Inside (Organs)", "Dalam (Organ)")}</button>
-        <button type="button" class="view-btn" data-vm="outside" aria-pressed="${bodyViewMode === "outside"}">${t("Outside (Body)", "Luar (Badan)")}</button>
+        <button type="button" class="view-btn" data-vm="inside" aria-pressed="${bodyViewMode === "inside"}">${t("Inside", "Dalam")}</button>
+        <button type="button" class="view-btn" data-vm="outside" aria-pressed="${bodyViewMode === "outside"}">${t("Outside", "Luar")}</button>
         <button type="button" class="view-btn" data-vm="xray" aria-pressed="${bodyViewMode === "xray"}">X-Ray</button>
       </div>
 
-      <div class="body-stage">
-        <svg class="body-svg mode-${bodyViewMode}" id="bodySvg" viewBox="0 0 300 520" role="group" aria-label="${esc(t("Human endocrine map", "Peta endokrin manusia"))}">
+      <div class="body-stage mode-${bodyViewMode} state-normal" id="bodyStage">
+        <div class="body-callout inside-callout" id="insideCallout" aria-live="polite">
+          <small>${t("Inside", "Dalam")}</small>
+          <span id="insideCalloutText"></span>
+        </div>
+        <div class="body-callout outside-callout" id="outsideCallout" aria-live="polite">
+          <small>${t("Outside", "Luar")}</small>
+          <span id="outsideCalloutText"></span>
+        </div>
+        <img src="assets/human-body.png" alt="${esc(t("Human body reference", "Rujukan badan manusia"))}" id="humanPhotoLayer" class="human-photo-layer" style="display:${hasRealistic ? "block" : "none"}" onerror="this.style.display='none'; document.getElementById('bodySvg')?.classList.remove('has-photo');">
+        <svg class="body-svg mode-${bodyViewMode} ${hasRealistic ? "has-photo" : ""}" id="bodySvg" viewBox="0 0 300 520" role="group" aria-label="${esc(t("Human endocrine map", "Peta endokrin manusia"))}">
           <defs>
             <linearGradient id="skinGrad" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stop-color="#f1d5c2"/>
@@ -52,19 +67,13 @@ function renderBodySvg() {
       </div>
 
       <div class="signal-flow" id="signalFlow" aria-live="polite"></div>
+      <div class="external-badges" id="externalBadges" aria-live="polite"></div>
 
       <div class="legend">
         <span class="legend-item"><i class="swatch src"></i>${t("Source", "Sumber")}</span>
         <span class="legend-item"><i class="swatch tgt"></i>${t("Target", "Sasaran")}</span>
       </div>
       <p id="organName" class="muted small" style="margin-top:6px" aria-live="polite"></p>
-
-      <div class="outside-effects">
-        <div class="effect-strip">
-          <strong>${t("Outside the body (visible signs)", "Luar badan (tanda kelihatan)")}</strong>
-          <span id="outsideText"></span>
-        </div>
-      </div>
     </div>
   `;
 }
@@ -73,15 +82,37 @@ function updateSim() {
   const idx = level < 36 ? 1 : level > 64 ? 2 : 0;
   const state = ["normal", "low", "high"][idx];
   const effectEn = idx ? current[state] : current.baseline;
+  const insideText = t(effectEn, idx ? BM_EFFECTS[current.id][idx] : `Keadaan normal. ${BM_EFFECTS[current.id][0]}`);
+  const outMap = lang === "bm" ? BM_OUTSIDE[current.id] : OUTSIDE_EFFECTS[current.id];
+  const outsideText = (outMap && (outMap[state] || outMap.normal)) || "";
 
   $("simGrid").dataset.state = state;
+  const stage = $("bodyStage");
+  if (stage) {
+    stage.classList.remove("state-normal", "state-low", "state-high");
+    stage.classList.add(`state-${state}`);
+  }
+
   const badge = $("badge");
   badge.className = `state-pill state-${state}`;
   badge.textContent = [t("● Normal", "● Normal"), t("▼ Low", "▼ Rendah"), t("▲ High", "▲ Tinggi")][idx];
 
-  $("effect").textContent = t(effectEn, idx ? BM_EFFECTS[current.id][idx] : `Keadaan normal. ${BM_EFFECTS[current.id][0]}`);
+  $("effect").textContent = insideText;
   $("val").textContent = `${level}%`;
   $("slider").value = level;
+
+  const insideCard = $("insideIoCard");
+  const outsideCard = $("outsideIoCard");
+  if (insideCard) {
+    insideCard.className = `io-card is-${state}`;
+    $("insideIoText").textContent = insideText;
+  }
+  if (outsideCard) {
+    outsideCard.className = `io-card is-${state}`;
+    $("outsideIoText").textContent = outsideText;
+  }
+  if ($("insideCalloutText")) $("insideCalloutText").textContent = insideText.split(".")[0];
+  if ($("outsideCalloutText")) $("outsideCalloutText").textContent = outsideText.split(".")[0];
 
   const srcLabels = current.source.map(organName).join(", ");
   const tgtLabels = current.targets.map(organName).join(", ");
@@ -89,9 +120,9 @@ function updateSim() {
     $("signalFlow").textContent = `${srcLabels} → ${tgtLabels} (${level}%)`;
   }
 
-  const outMap = lang === "bm" ? BM_OUTSIDE[current.id] : OUTSIDE_EFFECTS[current.id];
-  if ($("outsideText") && outMap) {
-    $("outsideText").textContent = outMap[state] || outMap.normal;
+  if ($("externalBadges")) {
+    const chips = outsideText.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 3);
+    $("externalBadges").innerHTML = chips.map((c) => `<span class="ext-tag">${esc(c)}</span>`).join("");
   }
 
   app.querySelectorAll(".organ").forEach((g) => {
@@ -103,28 +134,18 @@ function updateSim() {
     const scale = 0.88 + (level / 100) * 0.34;
     g.style.setProperty("--k", scale.toFixed(2));
   });
-}
 
-function updateSim() {
-  const idx = level < 36 ? 1 : level > 64 ? 2 : 0;
-  const state = ["normal", "low", "high"][idx];
-  const effectEn = idx ? current[state] : current.baseline;
-
-  $("simGrid").dataset.state = state;
-  const badge = $("badge");
-  badge.className = `state-pill state-${state}`;
-  badge.textContent = [t("● Normal", "● Normal"), t("▼ Low", "▼ Rendah"), t("▲ High", "▲ Tinggi")][idx];
-
-  $("effect").textContent = t(effectEn, idx ? BM_EFFECTS[current.id][idx] : `Keadaan normal. ${BM_EFFECTS[current.id][0]}`);
-  $("val").textContent = `${level}%`;
-  $("slider").value = level;
-
-  app.querySelectorAll(".organ").forEach((g) => {
-    const o = g.dataset.o;
-    g.classList.toggle("src", current.source.includes(o));
-    g.classList.toggle("tgt", current.targets.includes(o));
-    g.style.setProperty("--k", (0.9 + level / 500).toFixed(2));
-  });
+  const photo = $("humanPhotoLayer");
+  if (photo && humanModelStyle === "realistic") {
+    const baseOp = bodyViewMode === "outside" ? 0.92 : bodyViewMode === "inside" ? 0.2 : 0.48;
+    const mod = 0.72 + (level / 100) * 0.32;
+    photo.style.opacity = String(Math.min(1, +(baseOp * mod).toFixed(2)));
+    photo.style.filter = state === "high"
+      ? "saturate(1.35) contrast(1.06)"
+      : state === "low"
+        ? "brightness(0.86) saturate(0.75)"
+        : "none";
+  }
 }
 
 function simulatorPage() {
@@ -160,6 +181,16 @@ function simulatorPage() {
             <button type="button" class="btn" id="resetBtn">${t("Reset to homeostasis", "Set semula ke homeostasis")}</button>
           </div>
           <p id="effect" style="margin-top:12px" aria-live="polite"></p>
+          <div class="live-io-grid">
+            <div class="io-card is-normal" id="insideIoCard">
+              <strong>${t("Inside the body", "Dalam badan")}</strong>
+              <span id="insideIoText"></span>
+            </div>
+            <div class="io-card is-normal" id="outsideIoCard">
+              <strong>${t("Outside the body", "Luar badan")}</strong>
+              <span id="outsideIoText"></span>
+            </div>
+          </div>
         </div>
 
         <div class="detail-grid">
