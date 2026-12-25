@@ -551,3 +551,21 @@ details.panel .details-body { padding: 18px 20px; display: grid; gap: 12px; }
 .io-card.is-low { border-left: 4px solid var(--warn); }
 .io-card.is-high { border-left: 4px solid var(--danger); }
 .io-card.is-normal { border-left: 4px solid var(--ok); }
+
+/* Force crisp visibility for model toggle & live slider states */
+.model-badge-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.body-stage.model-cartoon .human-photo-layer { display: none !important; }
+.body-stage.model-cartoon .skin-shell { opacity: 1 !important; }
+.body-stage.model-realistic .skin-shell { opacity: 0.14 !important; }
+.body-stage.model-realistic .human-photo-layer { display: block !important; }

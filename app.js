@@ -40,7 +40,7 @@ function renderBodySvg() {
         <button type="button" class="view-btn" data-vm="xray" aria-pressed="${bodyViewMode === "xray"}">X-Ray</button>
       </div>
 
-      <div class="body-stage mode-${bodyViewMode} state-normal" id="bodyStage">
+      <div class="body-stage model-${humanModelStyle} mode-${bodyViewMode} state-normal" id="bodyStage"><div class="model-badge-banner" id="modelBadge">${hasRealistic ? t("REAL HUMAN MODEL", "MODEL MANUSIA REALISTIK") : t("CARTOON ANATOMY", "ANATOMI KARTUN")}</div>
         <div class="body-callout inside-callout" id="insideCallout" aria-live="polite">
           <small>${t("Inside", "Dalam")}</small>
           <span id="insideCalloutText"></span>
