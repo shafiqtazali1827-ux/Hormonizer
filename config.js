@@ -1,4 +1,4 @@
-// Configure collaborator apps and roadmap items for KSSM Hormone Lab.
+// Configure collaborator apps, roadmap items, and AI provider settings for KSSM Hormone Lab.
 // url can be "https://..." or "#simulator".
 const COLLAB_APPS = [
   {
@@ -29,3 +29,14 @@ const ROADMAP = [
   { en: "Next: quiz mode", bm: "Seterusnya: mod kuiz" },
   { en: "Later: negative feedback animations", bm: "Akan datang: animasi maklum balas negatif" }
 ];
+
+// Optional: set a serverless proxy URL (e.g. Cloudflare Worker / Vercel) so users don't need a browser key.
+// Leave empty to use Direct Gemini API (user key) or Offline KSSM fallback.
+const AI_CONFIG = {
+  proxyUrl: "",
+  geminiModel: "gemini-2.5-flash",
+  systemPrompt:
+    "You are a helpful KSSM Form 4 & 5 Biology tutor for KSSM Hormone Lab. " +
+    "Explain hormones, glands, target organs, and negative feedback clearly. " +
+    "Match the user's language (English, Bahasa Melayu, or concise bilingual EN/BM when helpful)."
+};

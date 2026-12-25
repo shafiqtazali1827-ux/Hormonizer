@@ -124,27 +124,136 @@ function renderShell() {
   if (!$("ai").hidden) renderChat();
 }
 
+const aiHistory = [];
+
+async function askLiveAI(question) {
+  const savedKey = store.get("gemini_api_key", "").trim();
+  const proxyUrl = (typeof AI_CONFIG !== "undefined" && AI_CONFIG.proxyUrl) ? AI_CONFIG.proxyUrl.trim() : "";
+  const model = (typeof AI_CONFIG !== "undefined" && AI_CONFIG.geminiModel) ? AI_CONFIG.geminiModel : "gemini-2.5-flash";
+  const sys = (typeof AI_CONFIG !== "undefined" && AI_CONFIG.systemPrompt)
+    ? AI_CONFIG.systemPrompt
+    : "You are a helpful KSSM Biology tutor.";
+
+  const contextHormone = typeof current !== "undefined" && current
+    ? `Active simulator hormone: ${current.name} (${current.bm}), source: ${current.source.join(", ")}, targets: ${current.targets.join(", ")}, level: ${typeof level !== "undefined" ? level : 50}%. Language mode: ${lang}.`
+    : `Language mode: ${lang}.`;
+
+  aiHistory.push({ role: "user", text: question });
+  const contents = aiHistory.slice(-8).map((m) => ({
+    role: m.role === "user" ? "user" : "model",
+    parts: [{ text: m.text }]
+  }));
+
+  if (proxyUrl) {
+    const res = await fetch(proxyUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, lang, context: contextHormone, history: aiHistory.slice(-8) })
+    });
+    if (!res.ok) throw new Error(`Proxy HTTP ${res.status}`);
+    const data = await res.json();
+    const reply = data.reply || data.text || "";
+    if (!reply) throw new Error("Empty proxy response");
+    aiHistory.push({ role: "model", text: reply });
+    return reply;
+  }
+
+  if (!savedKey) {
+    return answerQuestion(question);
+  }
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(savedKey)}`;
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: `${sys} ${contextHormone}` }] },
+      contents
+    })
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Gemini API ${res.status}: ${errText.slice(0, 140)}`);
+  }
+  const data = await res.json();
+  const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim();
+  if (!reply) throw new Error("No text returned by Gemini");
+  aiHistory.push({ role: "model", text: reply });
+  return reply;
+}
+
 function renderChat() {
+  const hasProxy = Boolean(typeof AI_CONFIG !== "undefined" && AI_CONFIG.proxyUrl);
+  const savedKey = store.get("gemini_api_key", "");
+
   $("aiTitle").textContent = t("AI Assistant", "Pembantu AI");
-  $("aiHint").textContent = t("Local study helper — offline KSSM reference.", "Pembantu ulang kaji tempatan — rujukan KSSM luar talian.");
+  $("aiHint").innerHTML = hasProxy
+    ? `<span class="status-dot">● ${t("Connected via proxy", "Bersambung melalui proksi")}</span>`
+    : savedKey
+      ? `<span class="status-dot">● ${t("Gemini API connected (browser key)", "Gemini API bersambung (kunci pelayar)")}</span>`
+      : t("Offline KSSM mode — add a Gemini API key below for live AI.", "Mod KSSM luar talian — tambah kunci Gemini API di bawah untuk AI langsung.");
+
   const prompts = [
     t("What does insulin do?", "Apakah fungsi insulin?"),
     t("What if ADH is low?", "Bagaimana jika ADH rendah?"),
-    t("What is homeostasis?", "Apakah homeostasis?")
+    t("Explain negative feedback in KSSM", "Terangkan maklum balas negatif dalam KSSM")
   ];
   $("aiPrompts").innerHTML = prompts.map((q) => `<button type="button" class="chip">${esc(q)}</button>`).join("");
+
+  if (!$("aiSettings")) {
+    $("aiPrompts").insertAdjacentHTML("afterend", `
+      <details class="ai-settings" id="aiSettings">
+        <summary style="cursor:pointer;font-weight:700;font-size:0.85rem">${t("Live AI settings", "Tetapan AI langsung")}</summary>
+        <div class="ai-settings-row">
+          <input id="geminiKeyInput" type="password" placeholder="AIza... (Gemini API key)" autocomplete="off">
+          <button type="button" class="btn" id="saveKeyBtn">${t("Save", "Simpan")}</button>
+          <button type="button" class="btn btn-ghost" id="clearKeyBtn">${t("Clear", "Padam")}</button>
+        </div>
+        <p class="muted small" style="margin:0">${t("Stored locally in this browser. For public GitHub Pages, use AI_CONFIG.proxyUrl.", "Disimpan di pelayar ini. Untuk GitHub Pages awam, guna AI_CONFIG.proxyUrl.")}</p>
+      </details>
+    `);
+  }
+
+  const keyInput = $("geminiKeyInput");
+  if (keyInput) keyInput.value = savedKey;
+  if ($("saveKeyBtn")) {
+    $("saveKeyBtn").onclick = () => {
+      store.set("gemini_api_key", keyInput.value.trim());
+      renderChat();
+    };
+  }
+  if ($("clearKeyBtn")) {
+    $("clearKeyBtn").onclick = () => {
+      store.set("gemini_api_key", "");
+      renderChat();
+    };
+  }
+
   $("ask").placeholder = t("Ask about a hormone or feedback...", "Tanya tentang hormon atau maklum balas...");
   $("send").textContent = t("Send", "Hantar");
 
-  const appendMsg = (q) => {
+  const appendMsg = async (q) => {
     const clean = q.trim();
     if (!clean) return;
-    $("log").insertAdjacentHTML("beforeend", `
-      <div class="msg msg-user">${esc(clean)}</div>
-      <div class="msg msg-bot">${esc(answerQuestion(clean))}</div>
-    `);
+    $("log").insertAdjacentHTML("beforeend", `<div class="msg msg-user">${esc(clean)}</div>`);
+    const loadingId = "loading_" + Date.now();
+    $("log").insertAdjacentHTML("beforeend", `<div class="msg msg-bot" id="${loadingId}">${esc(t("Thinking...", "Sedang berfikir..."))}</div>`);
     $("log").scrollTop = $("log").scrollHeight;
     $("ask").value = "";
+
+    try {
+      const reply = await askLiveAI(clean);
+      const el = $(loadingId);
+      if (el) el.textContent = reply;
+    } catch (err) {
+      const fallback = answerQuestion(clean);
+      const el = $(loadingId);
+      if (el) el.textContent = `${t("Live AI error; showing offline KSSM answer:", "Ralat AI langsung; jawapan KSSM luar talian:")}
+${fallback}
+
+(${err.message})`;
+    }
+    $("log").scrollTop = $("log").scrollHeight;
   };
 
   $("aiPrompts").querySelectorAll(".chip").forEach((b) => { b.onclick = () => appendMsg(b.textContent); });

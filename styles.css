@@ -382,3 +382,30 @@ details.panel .details-body { padding: 18px 20px; display: grid; gap: 12px; }
 }
 .role-card strong { display: block; font-size: 0.9rem; }
 .role-card span { font-size: 0.78rem; color: var(--ink-muted); }
+
+/* AI Provider Settings */
+.ai-settings {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+.ai-settings-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ai-settings-row input {
+  flex: 1;
+  min-width: 0;
+}
+.status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ok);
+}
