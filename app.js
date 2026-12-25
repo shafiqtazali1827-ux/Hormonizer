@@ -310,13 +310,13 @@ function markSeen() {
 
 
 if (typeof COLLAB_APPS === "undefined") {
-  var COLLAB_APPS = [
+  window.COLLAB_APPS = [
     { title: { en: "Simulator Notes", bm: "Nota Simulator" }, url: "#simulator" },
     { title: { en: "Study Guide", bm: "Panduan Belajar" }, url: "#guide" }
   ];
 }
 if (typeof ROADMAP === "undefined") {
-  var ROADMAP = [
+  window.ROADMAP = [
     { en: "Explore all 8 KSSM hormones", bm: "Terokai kesemua 8 hormon KSSM" },
     { en: "Compare inside and outside body effects", bm: "Bandingkan kesan dalam dan luar badan" }
   ];
