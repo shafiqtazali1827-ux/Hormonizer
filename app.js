@@ -308,24 +308,97 @@ function markSeen() {
   }
 }
 
-function route() {
-  renderShell();
-  app.onclick = null;
-  if (!user) return authPage();
 
-  const hash = location.hash || "#home";
-  if (hash === "#simulator") {
-    simulatorPage();
-    markSeen();
-    app.onclick = markSeen;
-  } else if (hash === "#collab") {
-    collabPage();
-  } else if (hash === "#guide") {
-    guidePage();
-  } else if (hash === "#profile") {
-    profilePage();
-  } else {
-    homePage();
+if (typeof COLLAB_APPS === "undefined") {
+  var COLLAB_APPS = [
+    { title: { en: "Simulator Notes", bm: "Nota Simulator" }, url: "#simulator" },
+    { title: { en: "Study Guide", bm: "Panduan Belajar" }, url: "#guide" }
+  ];
+}
+if (typeof ROADMAP === "undefined") {
+  var ROADMAP = [
+    { en: "Explore all 8 KSSM hormones", bm: "Terokai kesemua 8 hormon KSSM" },
+    { en: "Compare inside and outside body effects", bm: "Bandingkan kesan dalam dan luar badan" }
+  ];
+}
+if (typeof renderCards === "undefined") {
+  function renderCards() {
+    return `<div class="grid-3">${links.map((l) => `<div class="card"><h3>${esc(tr(l.title))}</h3><div class="card-actions"><a class="btn" href="${esc(l.url || "#simulator")}">${t("Open", "Buka")}</a></div></div>`).join("")}</div>`;
+  }
+}
+if (typeof homePage === "undefined") {
+  function homePage() {
+    app.innerHTML = `
+      <section class="hero">
+        <div>
+          <div class="hero-kicker">${t("KSSM Biology · Form 4 & 5", "Biologi KSSM · Tingkatan 4 & 5")}</div>
+          <h1>${t("KSSM Hormone Lab", "Makmal Hormon KSSM")}</h1>
+          <p class="muted">${t("Interactive endocrine simulator with inside and outside body effects.", "Simulator endokrin interaktif dengan kesan dalam dan luar badan.")}</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#simulator">${t("Open Simulator", "Buka Simulator")}</a>
+            <a class="btn" href="#guide">${t("Quick Guide", "Panduan Ringkas")}</a>
+          </div>
+        </div>
+        <div class="hero-card">
+          <div class="stat-num">${HORMONES.length}</div>
+          <div class="stat-label">${t("KSSM Hormones Ready", "Hormon KSSM Sedia")}</div>
+        </div>
+      </section>
+    `;
+  }
+}
+if (typeof authPage === "undefined") {
+  function authPage() {
+    app.innerHTML = `
+      <section class="panel form-stack" style="max-width:460px;margin:40px auto">
+        <h1>${t("Sign in to KSSM Hormone Lab", "Log masuk ke Makmal Hormon KSSM")}</h1>
+        <p class="muted small">${t("Enter a name or student ID to continue locally.", "Masukkan nama atau ID pelajar untuk meneruskan.")}</p>
+        <label class="field">${t("Username", "Nama pengguna")}<input id="loginUser" type="text" value="student"></label>
+        <label class="field">${t("Role", "Peranan")}
+          <select id="loginRole">
+            <option value="Student">${t("Student", "Pelajar")}</option>
+            <option value="Teacher">${t("Teacher", "Guru")}</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-primary" id="loginBtn">${t("Continue", "Teruskan")}</button>
+      </section>
+    `;
+    $("loginBtn").onclick = () => {
+      const u = ($("loginUser").value || "student").trim();
+      const role = $("loginRole").value || "Student";
+      const all = users();
+      if (!all[u]) all[u] = { name: u, role, school: "", seen: [] };
+      store.set("users", all);
+      user = { u };
+      store.set("user", user);
+      location.hash = "#simulator";
+      route();
+    };
+  }
+}
+
+function route() {
+  try {
+    renderShell();
+    app.onclick = null;
+    if (!user) return authPage();
+
+    const hash = location.hash || "#home";
+    if (hash === "#simulator") {
+      simulatorPage();
+      markSeen();
+      app.onclick = markSeen;
+    } else if (hash === "#collab") {
+      collabPage();
+    } else if (hash === "#guide") {
+      guidePage();
+    } else if (hash === "#profile") {
+      profilePage();
+    } else {
+      homePage();
+    }
+  } catch (err) {
+    app.innerHTML = `<section class="panel"><h2>${t("Display recovery", "Pemulihan paparan")}</h2><p class="error-text">${esc(err.message || err)}</p><button type="button" class="btn btn-primary" onclick="location.hash='#simulator';location.reload();">${t("Reload Simulator", "Muat Semula Simulator")}</button></section>`;
   }
 }
 
