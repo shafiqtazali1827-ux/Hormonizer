@@ -309,3 +309,76 @@ details.panel .details-body { padding: 18px 20px; display: grid; gap: 12px; }
 @media (max-width: 860px) {
   .hero, .sim-grid, .auth-layout { grid-template-columns: 1fr; }
 }
+
+/* Interactive Login Showcase */
+.auth-showcase {
+  display: grid;
+  gap: 18px;
+}
+.auth-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.preview-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.preview-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.preview-meter {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+  margin: 10px 0 12px;
+}
+.preview-meter > i {
+  display: block;
+  height: 100%;
+  width: 50%;
+  background: linear-gradient(90deg, var(--accent), var(--src));
+  transition: width 0.25s ease;
+}
+.strength-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+  margin-top: 4px;
+}
+.strength-bar > i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+.role-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.role-card {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.role-card[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.role-card strong { display: block; font-size: 0.9rem; }
+.role-card span { font-size: 0.78rem; color: var(--ink-muted); }

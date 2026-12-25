@@ -62,31 +62,67 @@ function renderCards() {
 
 function authPage() {
   const up = mode === "up";
+  let previewHormone = HORMONES[0];
+  let previewLevel = 50;
+
   app.innerHTML = `
     <div class="auth-layout">
-      <section class="hero" style="grid-template-columns:1fr">
+      <section class="hero auth-showcase" style="grid-template-columns:1fr">
         <div>
           <span class="hero-kicker">KSSM Form 4 &amp; 5 Biology</span>
           <h1>${t("Explore how hormones keep the body balanced", "Terokai cara hormon mengekalkan keseimbangan badan")}</h1>
-          <p class="muted">${t("Interactive endocrine simulation, bilingual feedback loops, and local progress tracking for students and teachers.", "Simulasi endokrin interaktif, gelung maklum balas dwibahasa, dan penjejakan kemajuan setempat untuk pelajar dan guru.")}</p>
+          <p class="muted">${t("Test a live hormone preview before signing in, then track every gland you explore.", "Uji pratonton hormon secara langsung sebelum log masuk, kemudian jejaki setiap kelenjar yang anda terokai.")}</p>
+        </div>
+
+        <div class="preview-card">
+          <div class="preview-top">
+            <div>
+              <div class="meta-label">${t("Interactive preview", "Pratonton interaktif")}</div>
+              <strong id="pvName">${esc(hormoneName(previewHormone))}</strong>
+            </div>
+            <span class="badge" id="pvState" style="margin:0">● Normal</span>
+          </div>
+          <div class="auth-chips" id="pvChips">
+            ${HORMONES.slice(0, 4).map((h, i) => `
+              <button type="button" class="chip" data-pv="${h.id}" aria-pressed="${i === 0}">${esc(hormoneName(h))}</button>
+            `).join("")}
+          </div>
+          <div class="preview-meter"><i id="pvBar"></i></div>
+          <input id="pvSlider" type="range" min="0" max="100" value="50" aria-label="${esc(t("Preview hormone level", "Pratonton aras hormon"))}">
+          <p class="muted small" id="pvEffect" style="margin-top:10px"></p>
         </div>
       </section>
+
       <form class="panel form-stack" id="authForm">
         <div class="pills" style="margin:0">
           <button type="button" class="pill" data-m="in" aria-pressed="${!up}">${t("Sign in", "Log masuk")}</button>
           <button type="button" class="pill" data-m="up" aria-pressed="${up}">${t("Sign up", "Daftar")}</button>
         </div>
+
         ${up ? `
-          <label class="field">${t("Full name", "Nama penuh")}<input id="name" type="text"></label>
-          <label class="field">${t("Role", "Peranan")}
-            <select id="role">
-              <option value="Student">${roleName("Student")}</option>
-              <option value="Teacher">${roleName("Teacher")}</option>
-            </select>
-          </label>
+          <label class="field">${t("Full name", "Nama penuh")}<input id="name" type="text" placeholder="e.g. Nurul Aina"></label>
+          <div class="field">
+            <span>${t("Role", "Peranan")}</span>
+            <div class="role-cards" id="roleCards">
+              <button type="button" class="role-card" data-role="Student" aria-pressed="true">
+                <strong>${roleName("Student")}</strong>
+                <span>${t("Track explored hormones", "Jejak hormon diterokai")}</span>
+              </button>
+              <button type="button" class="role-card" data-role="Teacher" aria-pressed="false">
+                <strong>${roleName("Teacher")}</strong>
+                <span>${t("Classroom & lab prep", "Persediaan kelas & makmal")}</span>
+              </button>
+            </div>
+            <input type="hidden" id="role" value="Student">
+          </div>
         ` : ""}
+
         <label class="field">${t("Username or email", "Nama pengguna atau e-mel")}<input id="uid" type="text" autocomplete="username"></label>
-        <label class="field">${t("Password", "Kata laluan")}<input id="pw" type="password" autocomplete="${up ? "new-password" : "current-password"}"></label>
+        <label class="field">
+          ${t("Password", "Kata laluan")}
+          <input id="pw" type="password" autocomplete="${up ? "new-password" : "current-password"}">
+          <span class="strength-bar" aria-hidden="true"><i id="pwMeter"></i></span>
+        </label>
         ${up ? `<label class="field">${t("Confirm password", "Sahkan kata laluan")}<input id="pw2" type="password" autocomplete="new-password"></label>` : ""}
         <label class="check-row"><input type="checkbox" id="showPw"> ${t("Show password", "Tunjuk kata laluan")}</label>
         <p id="err" class="error-text" role="alert"></p>
@@ -96,7 +132,52 @@ function authPage() {
     </div>
   `;
 
+  const syncPreview = () => {
+    const idx = previewLevel < 36 ? 1 : previewLevel > 64 ? 2 : 0;
+    const state = ["normal", "low", "high"][idx];
+    const effectEn = idx ? previewHormone[state] : previewHormone.baseline;
+    $("pvName").textContent = hormoneName(previewHormone);
+    $("pvState").textContent = [t("● Normal", "● Normal"), t("▼ Low", "▼ Rendah"), t("▲ High", "▲ Tinggi")][idx];
+    $("pvBar").style.width = `${previewLevel}%`;
+    $("pvEffect").textContent = t(effectEn, idx ? BM_EFFECTS[previewHormone.id][idx] : `Keadaan normal. ${BM_EFFECTS[previewHormone.id][0]}`);
+    app.querySelectorAll("[data-pv]").forEach((b) => {
+      const active = b.dataset.pv === previewHormone.id;
+      b.setAttribute("aria-pressed", String(active));
+      b.style.borderColor = active ? "var(--accent)" : "";
+    });
+  };
+  syncPreview();
+
+  app.querySelectorAll("[data-pv]").forEach((b) => {
+    b.onclick = () => {
+      previewHormone = HORMONES.find((h) => h.id === b.dataset.pv) || HORMONES[0];
+      syncPreview();
+    };
+  });
+  $("pvSlider").oninput = (e) => { previewLevel = +e.target.value; syncPreview(); };
+
   app.querySelectorAll("[data-m]").forEach((b) => { b.onclick = () => { mode = b.dataset.m; authPage(); }; });
+  if (up) {
+    app.querySelectorAll("[data-role]").forEach((rc) => {
+      rc.onclick = () => {
+        $("role").value = rc.dataset.role;
+        app.querySelectorAll("[data-role]").forEach((x) => x.setAttribute("aria-pressed", String(x === rc)));
+      };
+    });
+  }
+
+  const updateStrength = () => {
+    const v = $("pw").value;
+    let score = 0;
+    if (v.length >= 6) score += 35;
+    if (v.length >= 10) score += 25;
+    if (/[A-Z]/.test(v) && /[0-9]/.test(v)) score += 25;
+    if (/[^A-Za-z0-9]/.test(v)) score += 15;
+    const bar = $("pwMeter");
+    bar.style.width = `${score}%`;
+    bar.style.background = score < 40 ? "var(--danger)" : score < 75 ? "var(--warn)" : "var(--ok)";
+  };
+  $("pw").oninput = updateStrength;
   $("showPw").onchange = (e) => ["pw", "pw2"].forEach((id) => { if ($(id)) $(id).type = e.target.checked ? "text" : "password"; });
 
   $("authForm").onsubmit = async (e) => {
