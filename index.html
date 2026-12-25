@@ -1,14 +1,272 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KSSM Hormone Lab</title><link rel="stylesheet" href="styles.css">
-</head>
-<body>
-<header></header>
-<main id="app"></main>
-<button id="aiOpen" class="btn"></button>
-<aside id="ai" hidden></aside>
-<dialog id="login"></dialog>
-<script src="data.js"></script><script src="config.js"></script><script src="features.js"></script><script src="app.js"></script>
-</body></html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KSSM Hormone Lab</title><style>:root{--bg:#f3f7f8;--card:#fff;--ink:#142d3a;--main:#0b6e75;--on:#fff;--line:#c3d6da;--src:#7b3fb3;--tgt:#c97a00}
+:root[data-theme=dark]{--bg:#0f1e26;--card:#182d37;--ink:#e8f2f4;--main:#5fd0d6;--on:#0f1e26;--line:#37545f;--src:#c08cf0;--tgt:#ffb648;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 20px;background:var(--card);border-bottom:3px solid var(--main)}
+header a{color:var(--ink);text-decoration:none}.brand{font-weight:800;margin-right:auto}nav{display:flex;flex-wrap:wrap;gap:14px}
+main{max-width:1000px;margin:auto;padding:20px 20px 80px}section{margin-bottom:28px}h1,h2{line-height:1.2}
+button,.btn,select,input{font:inherit;padding:8px 12px;border:2px solid var(--main);border-radius:8px;background:var(--card);color:var(--ink)}
+button,.btn{cursor:pointer;text-decoration:none;display:inline-block}
+.btn,a.btn,button[aria-pressed=true]{background:var(--main);color:var(--on)}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+#sim{display:grid;grid-template-columns:1fr 1.2fr;gap:16px}
+.panel,.card,details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.hero{padding:24px;border-left:6px solid var(--main)}.num{font-size:2rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+svg{width:100%;max-height:560px}.skin{fill:var(--line)}
+.organ{fill:#789299;cursor:pointer;transform-box:fill-box;transform-origin:center}
+.organ.src{fill:var(--src)}.organ.tgt{fill:var(--tgt)}.organ.src,.organ.tgt{transform:scale(var(--k));stroke:var(--ink);stroke-width:2}
+[data-state=high] .src,[data-state=high] .tgt{animation:pulse 1s infinite}
+[data-state=low] .src,[data-state=low] .tgt{opacity:.45;stroke-dasharray:4}
+@keyframes pulse{50%{opacity:.55}}@media(prefers-reduced-motion:reduce){.organ{animation:none!important}}
+input[type=range]{width:100%;padding:0;accent-color:var(--main)}#badge{font-weight:700}
+.key{display:inline-block;width:12px;height:12px;background:var(--src);margin:0 4px 0 10px}.key.t{background:var(--tgt)}
+.hint{font-size:14px;opacity:.85}label{display:block;margin:8px 0}label input:not([type=checkbox]),label select{display:block;width:100%}
+dialog{width:min(92vw,380px);background:var(--card);color:var(--ink);border:2px solid var(--main);border-radius:12px}
+#aiOpen{position:fixed;right:16px;bottom:16px}
+#ai{position:fixed;top:0;right:0;bottom:0;width:min(100%,380px);overflow:auto;padding:16px;background:var(--card);border-left:3px solid var(--main);z-index:2}
+#ai[hidden]{display:none}#ai .q{margin:0 6px 6px 0}#log{max-height:45vh;overflow:auto;white-space:pre-line}#ask{width:100%;margin-bottom:8px}
+@media(max-width:700px){#sim{grid-template-columns:1fr}}
+
+header{position:sticky;top:0;z-index:1}nav a{padding:6px 10px;border-radius:8px}nav a[aria-current]{background:var(--main);color:var(--on)}
+p,h1,h2,.badge{white-space:pre-line}section.panel{margin-bottom:20px}
+.hero{background:linear-gradient(135deg,var(--card),var(--bg));border-radius:12px}
+.auth{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:center;min-height:70vh}#aiOpen[hidden]{display:none}
+footer{text-align:center;padding:12px 12px 80px;font-size:13px}@media(max-width:700px){.auth{grid-template-columns:1fr}header{position:static}}
+</style></head>
+<body><header></header><main id="app"></main><footer>Version 3</footer><button id="aiOpen" class="btn" hidden></button><aside id="ai" hidden></aside>
+<script src="config.js"></script><script>// To add a hormone, copy one block. Organ ids: hypothalamus, pituitary, thyroid, heart, liver, pancreas, adrenals, kidneys, ovaries, uterus, testes, muscles
+const H=(id,name,bm,source,targets,baseline,low,high,feedback,notes)=>({id,name,bm,source,targets,baseline,low,high,feedback,notes});
+const HORMONES=[
+H("insulin","Insulin","Insulin",["pancreas"],["liver","muscles"],"Blood glucose stays within the normal range.","Cells take up less glucose, so blood glucose rises. Linked to diabetes mellitus.","Glucose uptake and glycogen storage increase. Blood glucose can fall too low (hypoglycaemia).","High blood glucose stimulates insulin release. As glucose falls, release decreases (negative feedback).","Made by beta cells of the islets of Langerhans."),
+H("glucagon","Glucagon","Glukagon",["pancreas"],["liver"],"Helps keep blood glucose up between meals.","The liver releases less glucose, so blood glucose may fall.","The liver breaks down more glycogen into glucose, so blood glucose rises.","Low blood glucose stimulates release. As glucose rises, release decreases.","Made by alpha cells. It works opposite to insulin."),
+H("adh","ADH","Hormon antidiuresis",["hypothalamus","pituitary"],["kidneys"],"Water balance and blood osmotic pressure are normal.","Less water is reabsorbed. A large volume of dilute urine is produced.","More water is reabsorbed. A small volume of concentrated urine is produced and water may be retained.","Osmoreceptors in the hypothalamus detect blood osmotic pressure and adjust release.","Made in the hypothalamus and released by the posterior pituitary."),
+H("thyroxine","Thyroxine","Tiroksina",["thyroid"],["heart","liver","muscles"],"Metabolic rate and growth are normal.","Low metabolic rate, tiredness and weight gain. In children it can impair growth and mental development.","High metabolic rate, weight loss, sweating and a fast heartbeat.","High thyroxine inhibits the hypothalamus and pituitary, reducing TSH.","Iodine is needed to make thyroxine."),
+H("adrenaline","Adrenaline","Adrenalina",["adrenals"],["heart","liver","muscles"],"The body is at rest.","The fight-or-flight response is weaker.","Heart rate, blood pressure, breathing and blood glucose increase.","Controlled mainly by nerve signals. Levels fall after the stress passes.","Made by the adrenal medulla. It acts quickly."),
+H("estrogen","Estrogen","Estrogen",["ovaries"],["uterus","pituitary"],"Changes through the menstrual cycle.","The uterine lining repairs and thickens poorly.","The lining may thicken too much. A natural peak before ovulation triggers the LH surge.","Usually inhibits FSH and LH, but a high peak stimulates the LH surge.","Also develops female secondary sexual characteristics."),
+H("fsh","FSH","Hormon perangsang folikel",["pituitary"],["ovaries","testes"],"Changes through the menstrual cycle.","Follicles develop poorly. Sperm production may fall.","More follicles may be stimulated, as in some fertility treatments.","Estrogen and progesterone levels feed back to the pituitary.","Stimulates follicle development and supports spermatogenesis."),
+H("lh","LH","Hormon peluteinan",["pituitary"],["ovaries","testes"],"Changes through the menstrual cycle, with a surge before ovulation.","Ovulation may not occur. Less testosterone is made in males.","A mid-cycle surge is normal and triggers ovulation. Constantly high LH can disrupt the cycle.","The estrogen peak triggers the surge. Progesterone later inhibits LH.","Also stimulates formation of the corpus luteum.")
+];
+const ORGANS={hypothalamus:["Hypothalamus","Hipotalamus"],pituitary:["Pituitary gland","Kelenjar pituitari"],thyroid:["Thyroid gland","Kelenjar tiroid"],heart:["Heart and vessels","Jantung dan salur darah"],liver:["Liver","Hati"],pancreas:["Pancreas","Pankreas"],adrenals:["Adrenal glands","Kelenjar adrenal"],kidneys:["Kidneys","Ginjal"],ovaries:["Ovaries","Ovari"],uterus:["Uterus","Uterus"],testes:["Testes","Testis"],muscles:["Muscles","Otot"]};
+
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let lang=store.get("lang","en"), user=store.get("user",null), theme=store.get("theme","light");
+const t=(en,ms)=>lang==="en"?en:lang==="bm"?ms:en===ms?en:en+(en.length>40?"\n":" / ")+ms;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+
+// Demo accounts only. Anyone can read these, so this is not real security.
+const ACCOUNTS=[
+ {u:"student",e:"student@demo.com",p:"student123",name:"Demo Student",role:"Student"},
+ {u:"teacher",e:"teacher@demo.com",p:"teacher123",name:"Demo Teacher",role:"Teacher"}];
+
+// Bahasa Melayu: [function, low, high]
+const BM={
+insulin:["Menurunkan aras glukosa darah.","Aras glukosa darah meningkat; dikaitkan dengan diabetes melitus.","Aras glukosa darah boleh menjadi terlalu rendah."],
+glucagon:["Menaikkan aras glukosa darah.","Aras glukosa darah mungkin menurun.","Hati menukar lebih banyak glikogen kepada glukosa."],
+adh:["Mengawal penyerapan semula air di ginjal.","Banyak air kencing yang cair dihasilkan.","Sedikit air kencing yang pekat dihasilkan."],
+thyroxine:["Mengawal kadar metabolisme dan pertumbuhan.","Kadar metabolisme rendah, letih dan berat badan naik.","Kadar metabolisme tinggi, berat badan turun dan degupan jantung laju."],
+adrenaline:["Menyediakan badan untuk bertindak dalam kecemasan.","Gerak balas lawan atau lari menjadi lemah.","Kadar denyutan jantung, tekanan darah dan glukosa darah meningkat."],
+estrogen:["Membaiki dan menebalkan endometrium.","Endometrium kurang menebal.","Endometrium boleh menebal secara berlebihan."],
+fsh:["Merangsang perkembangan folikel dan spermatogenesis.","Folikel kurang berkembang.","Lebih banyak folikel mungkin dirangsang."],
+lh:["Merangsang ovulasi dan pembentukan korpus luteum.","Ovulasi mungkin tidak berlaku.","Lonjakan pertengahan kitaran adalah normal; aras tinggi berterusan boleh mengganggu kitaran."]};
+
+function answer(q){
+ const s=q.toLowerCase();
+ const found=HORMONES.filter(h=>[h.id,h.name,h.bm].some(n=>s.includes(n.toLowerCase())));
+ const low=/low|rendah|kurang|defic/.test(s), high=/high|tinggi|lebih|excess/.test(s);
+ const one=l=>{
+  if(!found.length) return /homeostas/.test(s)?(l?"Homeostasis ialah pengawalaturan persekitaran dalam supaya sentiasa stabil, terutamanya melalui maklum balas negatif.":"Homeostasis keeps the internal environment stable, mainly through negative feedback."):(l?"Sila tanya tentang homeostasis atau salah satu daripada lapan hormon.":"Ask me about homeostasis or one of the eight hormones.");
+  return found.map(h=>{const i=low?1:high?2:0;
+   const text=l?BM[h.id][i]:low?h.low:high?h.high:h.baseline+" "+h.feedback+" "+h.notes;
+   return (l?h.bm:h.name)+": "+text+(i?"":" "+(l?"Sumber: ":"Source: ")+h.source.map(o=>ORGANS[o][l]).join(", ")+".")}).join("\n");
+ };
+ return lang==="dual"?one(0)+"\n\n"+one(1):one(lang==="bm"?1:0);
+}
+
+function shell(){
+ document.documentElement.dataset.theme=theme;
+ document.documentElement.lang=lang==="bm"?"ms":"en";
+ document.querySelector("header").innerHTML=`<a href="#home" class="brand">KSSM Hormone Lab</a>
+ <nav><a href="#home">${t("Home","Utama")}</a><a href="#simulator">${t("Simulator","Simulator")}</a><a href="#collab">${t("Collab Hub","Kolaborasi")}</a><a href="#guide">${t("Guide","Panduan")}</a></nav>
+ <select id="lang" aria-label="Language"><option value="en">English</option><option value="bm">Bahasa Melayu</option><option value="dual">EN + BM</option></select>
+ <button id="theme">${theme==="dark"?t("Light mode","Mod cerah"):t("Dark mode","Mod gelap")}</button>
+ ${user?`<span>${esc(user.name)} (${user.role})</span>`:""}<button id="auth">${user?t("Sign out","Log keluar"):t("Log in","Log masuk")}</button>`;
+ $("lang").value=lang;
+ $("lang").onchange=e=>{lang=e.target.value;store.set("lang",lang);shell();route()};
+ $("theme").onclick=()=>{theme=theme==="dark"?"light":"dark";store.set("theme",theme);shell()};
+ $("auth").onclick=()=>{if(user){user=null;store.set("user",null);shell()}loginForm()};
+ $("aiOpen").textContent=t("AI Assistant","Pembantu AI");
+ $("aiOpen").onclick=()=>{$("ai").hidden=false;chat()};
+ if(!$("ai").hidden)chat();
+}
+function loginForm(){
+ const d=$("login");
+ d.innerHTML=`<h2>${t("Log in","Log masuk")}</h2>
+ <label>${t("Role","Peranan")}<select id="role"><option value="Student">${t("Student","Pelajar")}</option><option value="Teacher">${t("Teacher","Guru")}</option></select></label>
+ <label>${t("Username or email","Nama pengguna atau e-mel")}<input id="uid" autocomplete="username"></label>
+ <label>${t("Password","Kata laluan")}<input id="pw" type="password"></label>
+ <label><input id="show" type="checkbox"> ${t("Show password","Tunjuk kata laluan")}</label>
+ <p id="err" role="alert"></p><p class="hint">Demo: student / student123, teacher / teacher123</p>
+ <button class="btn" id="go">${t("Log in","Log masuk")}</button> <button id="close">${t("Close","Tutup")}</button>`;
+ $("show").onchange=e=>$("pw").type=e.target.checked?"text":"password";
+ $("close").onclick=()=>d.close();
+ $("go").onclick=()=>{
+  const id=$("uid").value.trim().toLowerCase(), pw=$("pw").value;
+  if(!id||!pw)return $("err").textContent=t("Fill in both fields.","Isi kedua-dua ruangan.");
+  const a=ACCOUNTS.find(a=>(a.u===id||a.e===id)&&a.p===pw&&a.role===$("role").value);
+  if(!a)return $("err").textContent=t("Check your role, username and password.","Semak peranan, nama pengguna dan kata laluan.");
+  user={name:a.name,role:a.role};store.set("user",user);d.close();shell();
+ };
+ $("pw").onkeydown=e=>{if(e.key==="Enter")$("go").click()};
+ if(!d.open)d.showModal();
+}
+function chat(){
+ const qs=[t("What does insulin do?","Apakah fungsi insulin?"),t("What if ADH is low?","Bagaimana jika ADH rendah?"),t("What is homeostasis?","Apakah homeostasis?")];
+ $("ai").innerHTML=`<button id="aiClose">${t("Close","Tutup")}</button><h2>${t("AI Assistant","Pembantu AI")}</h2><p class="hint">${t("Built-in answers, not a live AI.","Jawapan terbina dalam, bukan AI langsung.")}</p>
+ ${qs.map(q=>`<button class="q">${q}</button>`).join("")}<div id="log" aria-live="polite"></div>
+ <input id="ask" aria-label="${t("Your question","Soalan anda")}" placeholder="${t("Your question","Soalan anda")}"><button class="btn" id="send">${t("Send","Hantar")}</button>`;
+ const send=q=>{if(!q.trim())return;$("log").insertAdjacentHTML("beforeend",`<p><b>${esc(q)}</b></p><p>${esc(answer(q))}</p>`);$("log").scrollTop=$("log").scrollHeight;$("ask").value=""};
+ $("ai").querySelectorAll(".q").forEach(b=>b.onclick=()=>send(b.textContent));
+ $("send").onclick=()=>send($("ask").value);
+ $("ask").onkeydown=e=>{if(e.key==="Enter")send(e.target.value)};
+ $("aiClose").onclick=()=>$("ai").hidden=true;
+}
+
+const app=$("app");
+let current=HORMONES[0], level=50;
+const safe=u=>/^(https?:\/\/|#)/i.test(u);
+let links=store.get("links",COLLAB_APPS);
+const organ=id=>t(...ORGANS[id]), hname=h=>t(h.name,h.bm);
+const cards=()=>`<div class="grid">${links.map(l=>`<article class="card"><small>${esc(tr(l.badge))}</small><h3>${esc(tr(l.title))}</h3><p>${esc(tr(l.description))}</p>${safe(l.url)?`<a class="btn" href="${esc(l.url)}" ${l.newTab?'target="_blank" rel="noopener"':""}>${t("Open","Buka")}</a>`:`<span class="hint">${t("Coming soon","Akan datang")}</span>`}</article>`).join("")}</div>`;
+const SHAPES=[
+["muscles",'<path d="M66 150L38 270h20l28-100zM234 150l28 120h-20l-28-100zM112 390l-6 110h26l10-110zM188 390l6 110h-26l-10-110z"/>'],
+["hypothalamus",'<circle cx="142" cy="48" r="9"/>'],["pituitary",'<circle cx="160" cy="62" r="7"/>'],
+["thyroid",'<path d="M134 100q16 14 32 0 8 20-8 20l-8-6-8 6q-16 0-8-20z"/>'],
+["heart",'<path d="M162 180c-36-22-20-52 0-32 20-20 36 10 0 32z"/>'],
+["liver",'<path d="M98 200q45-18 70 4-20 34-66 26z"/>'],
+["adrenals",'<path d="M108 238l12-14 10 14zM170 238l10-14 12 14z"/>'],
+["kidneys",'<ellipse cx="118" cy="256" rx="13" ry="18"/><ellipse cx="182" cy="256" rx="13" ry="18"/>'],
+["pancreas",'<path d="M128 234q30-12 62 2-28 18-62-2z"/>'],
+["ovaries",'<circle cx="122" cy="318" r="9"/><circle cx="178" cy="318" r="9"/>'],
+["uterus",'<path d="M134 312h32l-12 36h-8z"/>'],
+["testes",'<circle cx="140" cy="378" r="9"/><circle cx="160" cy="378" r="9"/>']];
+const body=()=>`<svg viewBox="0 0 300 520" role="group" aria-label="Human body"><path class="skin" d="M150 10c34 0 46 26 42 54-3 18-14 28-22 32v18l52 16q20 8 26 40l26 108-28 8-34-96-8 110 8 90-10 122h-40l-8-120h-8l-8 120h-40L88 390l8-90-8-110-34 96-28-8 26-108q6-32 26-40l52-16V96c-8-4-19-14-22-32-4-28 8-54 42-54z"/>${SHAPES.map(([id,s])=>`<g class="organ" data-o="${id}" tabindex="0" role="button" aria-label="${organ(id)}">${s}</g>`).join("")}</svg><p id="organName" aria-live="polite"></p>`;
+function update(){
+ const i=level<36?1:level>64?2:0, s=["normal","low","high"][i];
+ const en=i?current[s]:current.baseline;
+ $("sim").dataset.state=s;
+ $("badge").textContent=[t("● Normal","● Normal"),t("▼ Low","▼ Rendah"),t("▲ High","▲ Tinggi")][i];
+ $("effect").textContent=t(en,i?BM[current.id][i]:"Keadaan normal. "+BM[current.id][0]);
+ $("val").textContent=level;$("slider").value=level;
+ document.querySelectorAll(".organ").forEach(g=>{
+  g.classList.toggle("src",current.source.includes(g.dataset.o));
+  g.classList.toggle("tgt",current.targets.includes(g.dataset.o));
+  g.style.setProperty("--k",(0.9+level/500).toFixed(2));
+ });
+}
+function simulator(){
+ app.innerHTML=`<h1>${t("Hormone Simulator","Simulator Hormon")}</h1><div class="pills">${HORMONES.map(h=>`<button data-h="${h.id}" aria-pressed="${h===current}">${hname(h)}</button>`).join("")}</div>
+ <div id="sim"><div class="panel">${body()}<p><span class="key s"></span>${t("Source","Sumber")} <span class="key t"></span>${t("Target","Sasaran")}</p></div>
+ <div class="panel"><h2>${hname(current)}</h2><p><b>${t("Source","Sumber")}:</b> ${current.source.map(organ).join(", ")}<br><b>${t("Target","Sasaran")}:</b> ${current.targets.map(organ).join(", ")}</p>
+ <label for="slider">${t("Relative level","Aras relatif")}: <span id="val"></span></label><input id="slider" type="range" min="0" max="100">
+ <p id="badge" role="status"></p><p id="effect" aria-live="polite"></p><button class="btn" id="reset">${t("Reset to Homeostasis","Set semula")}</button>
+ <h3>${t("Feedback","Maklum balas")}</h3><p>${t(current.feedback,BMF[current.id][0])}</p><h3>${t("Note","Nota")}</h3><p>${t(current.notes,BMF[current.id][1])}</p></div></div>`;
+ $("slider").oninput=e=>{level=+e.target.value;update()};
+ $("reset").onclick=()=>{level=50;update()};
+ app.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{current=HORMONES.find(h=>h.id===b.dataset.h);level=50;simulator()});
+ app.querySelectorAll(".organ").forEach(g=>{const show=()=>$("organName").textContent=organ(g.dataset.o);g.onclick=show;g.onkeydown=e=>{if(e.key==="Enter")show()}});
+ update();
+}
+function home(){
+ app.innerHTML=`<section class="hero"><h1>${t("Explore how hormones keep the body balanced","Terokai cara hormon mengekalkan keseimbangan badan")}</h1><a class="btn" href="#simulator">${t("Start simulator","Mula simulator")}</a></section>
+ <section class="grid">${[[HORMONES.length,t("Hormones","Hormon")],[Object.keys(ORGANS).length,t("Organs and tissues","Organ dan tisu")],[links.length,t("Modules","Modul")]].map(([n,l])=>`<div class="card"><b class="num">${n}</b><br>${l}</div>`).join("")}</section>
+ <section class="panel"><h2>${t("Featured experiment","Eksperimen pilihan")}</h2><p>${t("Compare insulin and glucagon. How does each change blood glucose?","Bandingkan insulin dan glukagon. Bagaimanakah setiap satu mengubah glukosa darah?")}</p><a class="btn" href="#simulator">${t("Try it","Cuba")}</a></section>
+ <section><h2>${t("Modules and collaboration","Modul dan kolaborasi")}</h2>${cards()}</section>`;
+}
+function collab(){
+ app.innerHTML=`<h1>${t("Collab Hub","Kolaborasi")}</h1>${cards()}<section class="panel"><h2>${t("Roadmap","Pelan")}</h2><ul>${ROADMAP.map(r=>`<li>${esc(tr(r))}</li>`).join("")}</ul></section>
+ <details><summary>${t("Link manager","Pengurus pautan")}</summary><p>${t("Saved in this browser only.","Disimpan dalam pelayar ini sahaja.")}</p>
+ ${links.map((l,i)=>`<label>${esc(l.title)}<input data-i="${i}" value="${esc(l.url)}" placeholder="https://..."></label>`).join("")}<button class="btn" id="save">${t("Save links","Simpan pautan")}</button></details>`;
+ $("save").onclick=()=>{links=links.map((l,i)=>{const v=app.querySelector(`[data-i="${i}"]`).value.trim();return !v||safe(v)?{...l,url:v}:l});store.set("links",links);collab()};
+}
+function guide(){
+ const steps=[t("Choose a hormone.","Pilih satu hormon."),t("Predict the effect.","Ramalkan kesannya."),t("Move the slider and check.","Gerakkan gelangsar dan semak."),t("Explain the feedback loop.","Terangkan gelung maklum balas.")];
+ app.innerHTML=`<h1>${t("Quick Guide","Panduan Ringkas")}</h1><section class="panel"><ol>${steps.map(s=>`<li>${s}</li>`).join("")}</ol></section>`;
+}
+function route(){({"#simulator":simulator,"#collab":collab,"#guide":guide}[location.hash]||home)()}
+
+
+
+const TR={"Partner App 1":"Aplikasi Rakan 1","Partner App 2":"Aplikasi Rakan 2","Quick Guide":"Panduan Ringkas","Cell biology quiz":"Kuiz biologi sel","Homeostasis game":"Permainan homeostasis","How to use this lab":"Cara menggunakan makmal ini","Planned":"Dirancang","Ready":"Sedia","v1: body diagram and 8 hormones":"v1: rajah badan dan 8 hormon","Next: quiz mode":"Seterusnya: mod kuiz","Later: negative feedback animations":"Akan datang: animasi maklum balas negatif"};
+const tr=s=>TR[s]?t(s,TR[s]):s;
+const BMF={
+insulin:["Glukosa darah yang tinggi merangsang rembesan insulin. Apabila glukosa menurun, rembesan berkurang (maklum balas negatif).","Dihasilkan oleh sel beta dalam pulau Langerhans."],
+glucagon:["Glukosa darah yang rendah merangsang rembesan. Apabila glukosa meningkat, rembesan berkurang.","Dihasilkan oleh sel alfa. Bertindak berlawanan dengan insulin."],
+adh:["Osmoreseptor di hipotalamus mengesan tekanan osmosis darah dan melaraskan rembesan.","Dihasilkan di hipotalamus dan dirembeskan oleh pituitari posterior."],
+thyroxine:["Tiroksina yang tinggi merencat hipotalamus dan pituitari, lalu mengurangkan TSH.","Iodin diperlukan untuk menghasilkan tiroksina."],
+adrenaline:["Dikawal terutamanya oleh isyarat saraf. Aras menurun selepas tekanan berlalu.","Dihasilkan oleh medula adrenal. Bertindak dengan cepat."],
+estrogen:["Biasanya merencat FSH dan LH, tetapi aras puncak yang tinggi merangsang lonjakan LH.","Juga membentuk ciri seks sekunder perempuan."],
+fsh:["Aras estrogen dan progesteron memberi maklum balas kepada pituitari.","Merangsang perkembangan folikel dan menyokong spermatogenesis."],
+lh:["Puncak estrogen mencetuskan lonjakan. Progesteron kemudiannya merencat LH.","Juga merangsang pembentukan korpus luteum."]};
+let mode="in";
+const users=()=>store.get("users",{});
+if(user&&!users()[user.u])user=null;
+const roleName=r=>r==="Teacher"?t("Teacher","Guru"):t("Student","Pelajar");
+async function hash(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function shell(){
+ document.documentElement.dataset.theme=theme;
+ const nav=user?[["home","Home","Utama"],["simulator","Simulator","Simulator"],["collab","Collab Hub","Kolaborasi"],["guide","Guide","Panduan"],["profile","My profile","Profil saya"]]:[];
+ const here=location.hash.slice(1)||"home";
+ document.querySelector("header").innerHTML=`<span class="brand">${t("KSSM Hormone Lab","Makmal Hormon KSSM")}</span><nav>${nav.map(([h,e,m])=>`<a href="#${h}" ${h===here?'aria-current="page"':""}>${t(e,m)}</a>`).join("")}</nav>
+ <select id="lang" aria-label="Language"><option value="en">English</option><option value="bm">Bahasa Melayu</option><option value="dual">EN + BM</option></select>
+ <button id="theme">${theme==="dark"?"☀ "+t("Light mode","Mod cerah"):"☾ "+t("Dark mode","Mod gelap")}</button>${user?`<button id="out">${t("Sign out","Log keluar")}</button>`:""}`;
+ $("lang").value=lang;
+ $("lang").onchange=e=>{lang=e.target.value;store.set("lang",lang);route()};
+ $("theme").onclick=()=>{theme=theme==="dark"?"light":"dark";store.set("theme",theme);shell()};
+ if(user)$("out").onclick=()=>{user=null;store.set("user",null);location.hash="";route()};
+ $("aiOpen").hidden=!user;if(!user)$("ai").hidden=true;
+ $("aiOpen").textContent=t("AI Assistant","Pembantu AI");
+ $("aiOpen").onclick=()=>{$("ai").hidden=false;chat()};
+ if(!$("ai").hidden)chat();
+}
+const field=(id,en,ms,type="text")=>`<label>${t(en,ms)}<input id="${id}" type="${type}"></label>`;
+const roles=()=>`<label>${t("Role","Peranan")}<select id="role"><option value="Student">${roleName("Student")}</option><option value="Teacher">${roleName("Teacher")}</option></select></label>`;
+function authPage(){
+ const up=mode==="up";
+ app.innerHTML=`<div class="auth"><section class="hero"><h1>${t("Learn how hormones keep your body balanced","Pelajari cara hormon mengekalkan keseimbangan badan")}</h1><p>${t("Interactive KSSM Biology lab for students and teachers.","Makmal Biologi KSSM interaktif untuk pelajar dan guru.")}</p></section>
+ <form class="panel" id="f"><div class="pills"><button type="button" data-m="in" aria-pressed="${!up}">${t("Sign in","Log masuk")}</button><button type="button" data-m="up" aria-pressed="${up}">${t("Sign up","Daftar")}</button></div>
+ ${up?field("name","Full name","Nama penuh")+roles():""}${field("uid","Username or email","Nama pengguna atau e-mel")}${field("pw","Password","Kata laluan","password")}${up?field("pw2","Confirm password","Sahkan kata laluan","password"):""}
+ <label><input type="checkbox" id="show"> ${t("Show password","Tunjuk kata laluan")}</label><p id="err" role="alert"></p>
+ <button class="btn">${up?t("Create account","Cipta akaun"):t("Sign in","Log masuk")}</button><p class="hint">${t("Your account is saved on this device only.","Akaun anda disimpan pada peranti ini sahaja.")}</p></form></div>`;
+ app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mode=b.dataset.m;authPage()});
+ $("show").onchange=e=>["pw","pw2"].forEach(i=>{if($(i))$(i).type=e.target.checked?"text":"password"});
+ $("f").onsubmit=async e=>{e.preventDefault();
+  const u=$("uid").value.trim().toLowerCase(),p=$("pw").value,all=users(),err=(en,ms)=>$("err").textContent=t(en,ms);
+  if(!u||!p)return err("Fill in all fields.","Isi semua ruangan.");
+  const h=await hash(u+":"+p);
+  if(up){const name=$("name").value.trim();
+   if(!name)return err("Enter your name.","Masukkan nama anda.");
+   if(all[u])return err("That account already exists.","Akaun itu sudah wujud.");
+   if(p.length<6)return err("Use at least 6 characters.","Gunakan sekurang-kurangnya 6 aksara.");
+   if(p!==$("pw2").value)return err("Passwords do not match.","Kata laluan tidak sepadan.");
+   all[u]={name,role:$("role").value,h,school:"",seen:[]};store.set("users",all);
+  }else if(!all[u]||all[u].h!==h)return err("Wrong username or password.","Nama pengguna atau kata laluan salah.");
+  user={u};store.set("user",user);location.hash="home";route();
+ };
+}
+function profile(){
+ const all=users(),me=all[user.u];
+ app.innerHTML=`<h1>${t("My profile","Profil saya")}</h1><section class="panel"><p>${esc(user.u)} · ${roleName(me.role)}</p>${field("name","Full name","Nama penuh")}${field("school","School or class","Sekolah atau kelas")}<button class="btn" id="sv">${t("Save","Simpan")}</button><p id="ok" role="status"></p></section>
+ <section class="panel"><h2>${t("Hormones explored","Hormon diterokai")}: ${me.seen.length} / ${HORMONES.length}</h2><p>${HORMONES.filter(h=>me.seen.includes(h.id)).map(hname).join(", ")}</p></section>`;
+ $("name").value=me.name;$("school").value=me.school;
+ $("sv").onclick=()=>{me.name=$("name").value.trim()||me.name;me.school=$("school").value.trim();store.set("users",all);$("ok").textContent=t("Saved.","Disimpan.")};
+}
+function route(){
+ shell();
+ if(!user)return authPage();
+ ({"#simulator":simulator,"#collab":collab,"#guide":guide,"#profile":profile}[location.hash]||home)();
+ if(location.hash==="#simulator"){const all=users(),s=all[user.u].seen;const mark=()=>{if(!s.includes(current.id)){s.push(current.id);store.set("users",all)}};mark();app.onclick=()=>{const a=users(),x=a[user.u].seen;if(!x.includes(current.id)){x.push(current.id);store.set("users",a)}}}else app.onclick=null;
+}
+window.onhashchange=route;route();
+</script></body></html>
