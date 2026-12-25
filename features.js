@@ -1,83 +1,153 @@
-const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let lang=store.get("lang","en"), user=store.get("user",null), theme=store.get("theme","light");
-const t=(en,ms)=>lang==="en"?en:lang==="bm"?ms:en===ms?en:en+" / "+ms;
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const store = {
+  get: (k, d) => {
+    try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; }
+    catch { return d; }
+  },
+  set: (k, v) => {
+    try { localStorage.setItem(k, JSON.stringify(v)); }
+    catch {}
+  }
+};
 
-// Demo accounts only. Anyone can read these, so this is not real security.
-const ACCOUNTS=[
- {u:"student",e:"student@demo.com",p:"student123",name:"Demo Student",role:"Student"},
- {u:"teacher",e:"teacher@demo.com",p:"teacher123",name:"Demo Teacher",role:"Teacher"}];
+let lang = store.get("lang", "en");
+let user = store.get("user", null);
+let theme = store.get("theme", "light");
+let mode = "in";
 
-// Bahasa Melayu: [function, low, high]
-const BM={
-insulin:["Menurunkan aras glukosa darah.","Aras glukosa darah meningkat; dikaitkan dengan diabetes melitus.","Aras glukosa darah boleh menjadi terlalu rendah."],
-glucagon:["Menaikkan aras glukosa darah.","Aras glukosa darah mungkin menurun.","Hati menukar lebih banyak glikogen kepada glukosa."],
-adh:["Mengawal penyerapan semula air di ginjal.","Banyak air kencing yang cair dihasilkan.","Sedikit air kencing yang pekat dihasilkan."],
-thyroxine:["Mengawal kadar metabolisme dan pertumbuhan.","Kadar metabolisme rendah, letih dan berat badan naik.","Kadar metabolisme tinggi, berat badan turun dan degupan jantung laju."],
-adrenaline:["Menyediakan badan untuk bertindak dalam kecemasan.","Gerak balas lawan atau lari menjadi lemah.","Kadar denyutan jantung, tekanan darah dan glukosa darah meningkat."],
-estrogen:["Membaiki dan menebalkan endometrium.","Endometrium kurang menebal.","Endometrium boleh menebal secara berlebihan."],
-fsh:["Merangsang perkembangan folikel dan spermatogenesis.","Folikel kurang berkembang.","Lebih banyak folikel mungkin dirangsang."],
-lh:["Merangsang ovulasi dan pembentukan korpus luteum.","Ovulasi mungkin tidak berlaku.","Lonjakan pertengahan kitaran adalah normal; aras tinggi berterusan boleh mengganggu kitaran."]};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+const t = (en, ms) => lang === "en" ? en : lang === "bm" ? ms : en === ms ? en : `${en} / ${ms}`;
+const tr = (item) => {
+  if (typeof item === "string") return item;
+  if (item && typeof item === "object") return t(item.en || "", item.bm || item.en || "");
+  return "";
+};
 
-function answer(q){
- const s=q.toLowerCase();
- const found=HORMONES.filter(h=>[h.id,h.name,h.bm].some(n=>s.includes(n.toLowerCase())));
- const low=/low|rendah|kurang|defic/.test(s), high=/high|tinggi|lebih|excess/.test(s);
- const one=l=>{
-  if(!found.length) return /homeostas/.test(s)?(l?"Homeostasis ialah pengawalaturan persekitaran dalam supaya sentiasa stabil, terutamanya melalui maklum balas negatif.":"Homeostasis keeps the internal environment stable, mainly through negative feedback."):(l?"Sila tanya tentang homeostasis atau salah satu daripada lapan hormon.":"Ask me about homeostasis or one of the eight hormones.");
-  return found.map(h=>{const i=low?1:high?2:0;
-   const text=l?BM[h.id][i]:low?h.low:high?h.high:h.baseline+" "+h.feedback+" "+h.notes;
-   return (l?h.bm:h.name)+": "+text+(i?"":" "+(l?"Sumber: ":"Source: ")+h.source.map(o=>ORGANS[o][l]).join(", ")+".")}).join("\n");
- };
- return lang==="dual"?one(0)+"\n\n"+one(1):one(lang==="bm"?1:0);
+const users = () => store.get("users", {});
+if (user && !users()[user.u]) user = null;
+const roleName = (r) => r === "Teacher" ? t("Teacher", "Guru") : t("Student", "Pelajar");
+
+async function hashPass(s) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
-function shell(){
- document.documentElement.dataset.theme=theme;
- document.documentElement.lang=lang==="bm"?"ms":"en";
- document.querySelector("header").innerHTML=`<a href="#home" class="brand">KSSM Hormone Lab</a>
- <nav><a href="#home">${t("Home","Utama")}</a><a href="#simulator">${t("Simulator","Simulator")}</a><a href="#collab">${t("Collab Hub","Kolaborasi")}</a><a href="#guide">${t("Guide","Panduan")}</a></nav>
- <select id="lang" aria-label="Language"><option value="en">English</option><option value="bm">Bahasa Melayu</option><option value="dual">EN + BM</option></select>
- <button id="theme">${theme==="dark"?t("Light mode","Mod cerah"):t("Dark mode","Mod gelap")}</button>
- ${user?`<span>${esc(user.name)} (${user.role})</span>`:""}<button id="auth">${user?t("Sign out","Log keluar"):t("Log in","Log masuk")}</button>`;
- $("lang").value=lang;
- $("lang").onchange=e=>{lang=e.target.value;store.set("lang",lang);shell();route()};
- $("theme").onclick=()=>{theme=theme==="dark"?"light":"dark";store.set("theme",theme);shell()};
- $("auth").onclick=()=>{if(user){user=null;store.set("user",null);shell()}loginForm()};
- $("aiOpen").textContent=t("AI Assistant","Pembantu AI");
- $("aiOpen").onclick=()=>{$("ai").hidden=false;chat()};
- if(!$("ai").hidden)chat();
+function answerQuestion(q) {
+  const s = q.toLowerCase();
+  const found = HORMONES.filter((h) => [h.id, h.name, h.bm].some((n) => s.includes(n.toLowerCase())));
+  const low = /low|rendah|kurang|defic/.test(s);
+  const high = /high|tinggi|lebih|excess/.test(s);
+
+  const buildForLang = (isBm) => {
+    if (!found.length) {
+      if (/homeostas/.test(s)) {
+        return isBm
+          ? "Homeostasis ialah pengawalaturan persekitaran dalam supaya sentiasa stabil, terutamanya melalui maklum balas negatif."
+          : "Homeostasis keeps the internal environment stable, mainly through negative feedback.";
+      }
+      return isBm
+        ? "Sila tanya tentang homeostasis atau salah satu daripada lapan hormon KSSM."
+        : "Ask me about homeostasis or one of the eight KSSM hormones.";
+    }
+    return found.map((h) => {
+      const idx = low ? 1 : high ? 2 : 0;
+      const body = isBm
+        ? BM_EFFECTS[h.id][idx]
+        : (low ? h.low : high ? h.high : `${h.baseline} ${h.feedback} ${h.notes}`);
+      const label = isBm ? h.bm : h.name;
+      const srcLine = idx === 0
+        ? ` (${isBm ? "Sumber" : "Source"}: ${h.source.map((o) => ORGANS[o][isBm ? 1 : 0]).join(", ")})`
+        : "";
+      return `${label}: ${body}${srcLine}`;
+    }).join("\n");
+  };
+
+  if (lang === "dual") return `${buildForLang(false)}\n\n${buildForLang(true)}`;
+  return buildForLang(lang === "bm");
 }
-function loginForm(){
- const d=$("login");
- d.innerHTML=`<h2>${t("Log in","Log masuk")}</h2>
- <label>${t("Role","Peranan")}<select id="role"><option value="Student">${t("Student","Pelajar")}</option><option value="Teacher">${t("Teacher","Guru")}</option></select></label>
- <label>${t("Username or email","Nama pengguna atau e-mel")}<input id="uid" autocomplete="username"></label>
- <label>${t("Password","Kata laluan")}<input id="pw" type="password"></label>
- <label><input id="show" type="checkbox"> ${t("Show password","Tunjuk kata laluan")}</label>
- <p id="err" role="alert"></p><p class="hint">Demo: student / student123, teacher / teacher123</p>
- <button class="btn" id="go">${t("Log in","Log masuk")}</button> <button id="close">${t("Close","Tutup")}</button>`;
- $("show").onchange=e=>$("pw").type=e.target.checked?"text":"password";
- $("close").onclick=()=>d.close();
- $("go").onclick=()=>{
-  const id=$("uid").value.trim().toLowerCase(), pw=$("pw").value;
-  if(!id||!pw)return $("err").textContent=t("Fill in both fields.","Isi kedua-dua ruangan.");
-  const a=ACCOUNTS.find(a=>(a.u===id||a.e===id)&&a.p===pw&&a.role===$("role").value);
-  if(!a)return $("err").textContent=t("Check your role, username and password.","Semak peranan, nama pengguna dan kata laluan.");
-  user={name:a.name,role:a.role};store.set("user",user);d.close();shell();
- };
- $("pw").onkeydown=e=>{if(e.key==="Enter")$("go").click()};
- if(!d.open)d.showModal();
+
+function renderShell() {
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.lang = lang === "bm" ? "ms" : "en";
+
+  const navItems = user
+    ? [
+        ["home", "Home", "Utama"],
+        ["simulator", "Simulator", "Simulator"],
+        ["collab", "Collab Hub", "Kolaborasi"],
+        ["guide", "Guide", "Panduan"],
+        ["profile", "My profile", "Profil saya"]
+      ]
+    : [];
+  const here = location.hash.slice(1) || "home";
+
+  $("siteHeader").innerHTML = `
+    <div class="header-inner">
+      <a href="#home" class="brand">
+        <span class="brand-mark" aria-hidden="true">K</span>
+        <span>${t("KSSM Hormone Lab", "Makmal Hormon KSSM")}</span>
+      </a>
+      ${navItems.length ? `
+        <nav class="nav" aria-label="Primary">
+          ${navItems.map(([h, e, m]) => `<a href="#${h}" ${h === here ? 'aria-current="page"' : ""}>${t(e, m)}</a>`).join("")}
+        </nav>
+      ` : ""}
+      <div class="controls">
+        <select id="lang" aria-label="Language">
+          <option value="en">English</option>
+          <option value="bm">Bahasa Melayu</option>
+          <option value="dual">EN + BM</option>
+        </select>
+        <button id="themeToggle" class="btn" type="button">
+          ${theme === "dark" ? "☀ " + t("Light", "Cerah") : "☾ " + t("Dark", "Gelap")}
+        </button>
+        ${user ? `<button id="signOut" class="btn btn-ghost" type="button">${t("Sign out", "Log keluar")}</button>` : ""}
+      </div>
+    </div>
+  `;
+
+  $("lang").value = lang;
+  $("lang").onchange = (e) => { lang = e.target.value; store.set("lang", lang); route(); };
+  $("themeToggle").onclick = () => { theme = theme === "dark" ? "light" : "dark"; store.set("theme", theme); renderShell(); };
+  if ($("signOut")) {
+    $("signOut").onclick = () => { user = null; store.set("user", null); location.hash = ""; route(); };
+  }
+
+  $("aiOpen").hidden = !user;
+  if (!user) $("ai").hidden = true;
+  $("aiOpen").textContent = "✦ " + t("AI Assistant", "Pembantu AI");
+  $("aiOpen").onclick = () => {
+    $("ai").hidden = false;
+    $("aiOpen").setAttribute("aria-expanded", "true");
+    renderChat();
+  };
+  if (!$("ai").hidden) renderChat();
 }
-function chat(){
- const qs=[t("What does insulin do?","Apakah fungsi insulin?"),t("What if ADH is low?","Bagaimana jika ADH rendah?"),t("What is homeostasis?","Apakah homeostasis?")];
- $("ai").innerHTML=`<button id="aiClose">${t("Close","Tutup")}</button><h2>${t("AI Assistant","Pembantu AI")}</h2><p class="hint">${t("Built-in answers, not a live AI.","Jawapan terbina dalam, bukan AI langsung.")}</p>
- ${qs.map(q=>`<button class="q">${q}</button>`).join("")}<div id="log" aria-live="polite"></div>
- <input id="ask" aria-label="${t("Your question","Soalan anda")}" placeholder="${t("Your question","Soalan anda")}"><button class="btn" id="send">${t("Send","Hantar")}</button>`;
- const send=q=>{if(!q.trim())return;$("log").insertAdjacentHTML("beforeend",`<p><b>${esc(q)}</b></p><p>${esc(answer(q))}</p>`);$("log").scrollTop=$("log").scrollHeight;$("ask").value=""};
- $("ai").querySelectorAll(".q").forEach(b=>b.onclick=()=>send(b.textContent));
- $("send").onclick=()=>send($("ask").value);
- $("ask").onkeydown=e=>{if(e.key==="Enter")send(e.target.value)};
- $("aiClose").onclick=()=>$("ai").hidden=true;
+
+function renderChat() {
+  $("aiTitle").textContent = t("AI Assistant", "Pembantu AI");
+  $("aiHint").textContent = t("Local study helper — offline KSSM reference.", "Pembantu ulang kaji tempatan — rujukan KSSM luar talian.");
+  const prompts = [
+    t("What does insulin do?", "Apakah fungsi insulin?"),
+    t("What if ADH is low?", "Bagaimana jika ADH rendah?"),
+    t("What is homeostasis?", "Apakah homeostasis?")
+  ];
+  $("aiPrompts").innerHTML = prompts.map((q) => `<button type="button" class="chip">${esc(q)}</button>`).join("");
+  $("ask").placeholder = t("Ask about a hormone or feedback...", "Tanya tentang hormon atau maklum balas...");
+  $("send").textContent = t("Send", "Hantar");
+
+  const appendMsg = (q) => {
+    const clean = q.trim();
+    if (!clean) return;
+    $("log").insertAdjacentHTML("beforeend", `
+      <div class="msg msg-user">${esc(clean)}</div>
+      <div class="msg msg-bot">${esc(answerQuestion(clean))}</div>
+    `);
+    $("log").scrollTop = $("log").scrollHeight;
+    $("ask").value = "";
+  };
+
+  $("aiPrompts").querySelectorAll(".chip").forEach((b) => { b.onclick = () => appendMsg(b.textContent); });
+  $("aiForm").onsubmit = (e) => { e.preventDefault(); appendMsg($("ask").value); };
+  $("aiClose").onclick = () => { $("ai").hidden = true; $("aiOpen").setAttribute("aria-expanded", "false"); };
 }

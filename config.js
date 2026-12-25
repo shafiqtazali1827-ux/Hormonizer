@@ -1,7 +1,31 @@
-// Paste your collaborator links below. url can be "https://..." or "#simulator".
+// Configure collaborator apps and roadmap items for KSSM Hormone Lab.
+// url can be "https://..." or "#simulator".
 const COLLAB_APPS = [
- {title:"Partner App 1",description:"Cell biology quiz",badge:"Planned",url:"",newTab:true},
- {title:"Partner App 2",description:"Homeostasis game",badge:"Planned",url:"",newTab:true},
- {title:"Quick Guide",description:"How to use this lab",badge:"Ready",url:"#guide",newTab:false}
+  {
+    title: { en: "Partner App 1", bm: "Aplikasi Rakan 1" },
+    description: { en: "Cell biology quiz", bm: "Kuiz biologi sel" },
+    badge: { en: "Planned", bm: "Dirancang" },
+    url: "",
+    newTab: true
+  },
+  {
+    title: { en: "Partner App 2", bm: "Aplikasi Rakan 2" },
+    description: { en: "Homeostasis game", bm: "Permainan homeostasis" },
+    badge: { en: "Planned", bm: "Dirancang" },
+    url: "",
+    newTab: true
+  },
+  {
+    title: { en: "Quick Guide", bm: "Panduan Ringkas" },
+    description: { en: "How to use this lab", bm: "Cara menggunakan makmal ini" },
+    badge: { en: "Ready", bm: "Sedia" },
+    url: "#guide",
+    newTab: false
+  }
 ];
-const ROADMAP = ["v1: body diagram and 8 hormones","Next: quiz mode","Later: negative feedback animations"];
+
+const ROADMAP = [
+  { en: "v1: body diagram and 8 hormones", bm: "v1: rajah badan dan 8 hormon" },
+  { en: "Next: quiz mode", bm: "Seterusnya: mod kuiz" },
+  { en: "Later: negative feedback animations", bm: "Akan datang: animasi maklum balas negatif" }
+];
